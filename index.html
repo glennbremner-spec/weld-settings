@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weld Settings</title>
+<meta name="theme-color" content="#0a5470">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="TIG and MIG welding settings: amps, tungsten, filler, gas, AC frequency and balance for your material, thickness and joint.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Weld">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-sc-700.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* VOICE everyday workshop tool: plain words, exact numbers
+   IDEA the parameter chart inside a welder's side door, plus the machine's own readout
+   PICTURE live readout: big amps (or volts and wire speed) beside a section drawing of the joint with torch and filler at the right angle
+   COLOUR white or charcoal ground, argon-cylinder peacock blue fields, hot-metal coral accent, heat-tint weld bead
+   TYPE Barlow Semi Condensed for readouts and headings, Barlow for text
+   LAYOUT laptop: controls left 400px, readout and settings right; phone: title, slim sticky readout bar, controls, full readout */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b161c);--ink:light-dark(#0f1d24,#e6f0f3);--mute:light-dark(#4a5f6a,#9fb4be);--panel:light-dark(#edf4f7,#13232b);--line:light-dark(#cfdde4,#27424e);--blue:light-dark(#0a6a8a,#4bb6d6);--on:light-dark(#ffffff,#05202a);--deep:light-dark(#0a5470,#0e3746);--hot:light-dark(#cf4119,#ff7d52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num,.cd{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;letter-spacing:-.01em}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-600.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(fonts/barlow-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-sc-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-sc-700.woff2) format("woff2")}
+html{overscroll-behavior-y:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--deep);color:#fff;padding:22px max(16px,4vw) 14px}
+.top .in{max-width:1240px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.inst{flex:none;min-height:44px;border:0;border-radius:999px;background:#fff;color:#0a5470;font-weight:700;padding:0 16px;cursor:pointer;margin-top:4px}
+.top h1{font-size:clamp(34px,6vw,46px);line-height:1.05;margin:0}
+.top p{margin:4px 0 0;opacity:.85}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid rgba(255,255,255,.15);background:var(--deep);color:#fff;padding:8px max(16px,4vw);text-align:left;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.bar .a{font-size:24px;font-weight:700;line-height:1;white-space:nowrap}
+.bar .b{flex:1;font-size:13px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .go{font-size:13px;font-weight:600;white-space:nowrap;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 11px}
+@media(min-width:900px){.bar{display:none}}
+</style>
+<header class="top"><div class="in"><div><h1>Weld settings</h1><p>Starting points for TIG and MIG. Pick the job, read the numbers.</p></div><button type="button" class="inst" id="inst" hidden>Install app</button></div></header>
+<button type="button" class="bar" id="bar"><span class="a cd" id="barA"></span><span class="b" id="barB"></span><span class="go">Details</span></button>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(16px,4vw) 48px;display:grid;gap:20px}
+@media(min-width:900px){.wrap{grid-template-columns:400px minmax(0,1fr);align-items:start;padding-top:24px}.ctl{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+.ctl{background:var(--panel);border-radius:16px;padding:16px;display:grid;gap:18px;align-content:start}
+.lab{font-size:14px;font-weight:600;color:var(--mute);margin:0 0 8px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg.p4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:420px){.seg.p4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chip{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:7px 8px;cursor:pointer;font-weight:600;font-size:15px;line-height:1.15;text-align:center;transition:background-color .15s}
+.chip:hover{border-color:var(--blue)}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.chip small{display:block;font-size:13px;font-weight:400;opacity:.82;margin-top:2px}
+.chip.dim{opacity:.5}
+.chip.pc{font:700 23px/1.05 "Barlow Semi Condensed",Barlow,sans-serif;padding:8px}
+.chip.pc small{font-family:Barlow,sans-serif}
+.mats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.joints{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.jt{display:grid;justify-items:center;align-content:start;gap:2px;padding:6px 3px 8px;font-size:13px;font-weight:500}
+.jt svg{width:100%;max-width:60px;height:38px}
+.thk{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.thk .v{text-align:center}
+.thk b{font:700 38px/1 "Barlow Semi Condensed",Barlow,sans-serif}
+.thk em{font-style:normal;font-size:19px;margin-left:3px}
+.thk .v span{display:block;font-size:13px;color:var(--mute);margin-top:3px}
+.sl{font-size:15px;font-weight:600;margin:14px 0 6px}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0}
+.tt{margin-bottom:12px}
+[hidden]{display:none!important}
+.step{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:24px;line-height:1;cursor:pointer}
+.ctl input[type=range]{width:100%;accent-color:var(--blue);height:32px;margin:8px 0 0}
+.svh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.svh .lab{margin:0}
+.sbtn{min-height:44px;border:1px solid var(--blue);color:var(--blue);background:transparent;border-radius:999px;padding:0 14px;font-weight:600;cursor:pointer}
+.sbtn:disabled{opacity:.5;cursor:default}
+.saved{display:flex;flex-wrap:wrap;gap:6px}
+.sv{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--bg);max-width:100%}
+.sv button{border:0;background:none;min-height:44px;padding:0 4px 0 14px;cursor:pointer;font-size:14px;text-align:left}
+.sv .x{padding:0 14px 0 8px;color:var(--mute);font-size:19px}
+.empty{margin:0;font-size:14px;color:var(--mute)}
+.cfg{border-top:1px solid var(--line);padding-top:4px}
+.cfg summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.cfg label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;font-size:15px}
+.cfg input,.cfg select{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px}
+.cfg input{width:6.5em}
+</style>
+<main class="wrap">
+<section class="ctl" aria-label="The job">
+  <div><p class="lab">Process</p><div class="seg">
+    <button type="button" class="chip pc" data-k="p" data-v="tig">TIG<small>GTAW · AC/DC</small></button>
+    <button type="button" class="chip pc" data-k="p" data-v="mig">MIG<small>GMAW · solid wire</small></button>
+  </div></div>
+  <div><p class="lab">Material</p><div class="mats" id="mats"></div></div>
+  <div><p class="lab">Thickness (wall thickness for tube)</p>
+    <div class="seg tt">
+      <button type="button" class="chip" data-k="d" data-v="0">Same thickness</button>
+      <button type="button" class="chip" data-k="d" data-v="1">Thick to thin</button>
+    </div>
+    <p class="sl" id="thl" hidden>Thick part</p>
+    <div class="thk"><button type="button" class="step" id="tm" aria-label="Thinner">−</button><div class="v"><b id="tv"></b><span id="ts"></span></div><button type="button" class="step" id="tp" aria-label="Thicker">+</button></div>
+    <input type="range" id="tr" min="0" max="13" step="1" aria-label="Thickness">
+    <div id="thin" hidden><p class="sl">Thin part</p>
+      <div class="thk"><button type="button" class="step" id="nm" aria-label="Thin part thinner">−</button><div class="v"><b id="nv"></b><span id="ns"></span></div><button type="button" class="step" id="np" aria-label="Thin part thicker">+</button></div>
+      <input type="range" id="nr" min="0" max="12" step="1" aria-label="Thin part thickness">
+    </div>
+    <p class="hint" id="dh" hidden></p>
+  </div>
+  <div><p class="lab">Joint</p><div class="joints" id="joints"></div></div>
+  <div><p class="lab">Position</p><div class="seg p4">
+    <button type="button" class="chip" data-k="po" data-v="flat">Flat</button>
+    <button type="button" class="chip" data-k="po" data-v="hor">Horizontal</button>
+    <button type="button" class="chip" data-k="po" data-v="ver">Vertical</button>
+    <button type="button" class="chip" data-k="po" data-v="ovh">Overhead</button>
+  </div></div>
+  <div><div class="svh"><p class="lab">Saved setups</p><button type="button" class="sbtn" id="save">Save this setup</button></div><div class="saved" id="saved"></div></div>
+  <details class="cfg"><summary>Machine settings</summary>
+    <label for="cmax">Machine max amps <input type="number" id="cmax" min="50" max="1000" step="5" inputmode="numeric"></label>
+    <label for="cbal">AC balance shown as <select id="cbal"><option value="en">% EN (electrode negative)</option><option value="ep">% EP (cleaning)</option></select></label>
+    <label for="cwu">Wire speed in <select id="cwu"><option value="m">m/min</option><option value="in">in/min</option></select></label>
+  </details>
+</section>
+
+<style>
+.out{container-type:inline-size}
+.ro{background:var(--deep);color:#fff;border-radius:16px;padding:18px;display:grid;gap:10px}
+@container (min-width:560px){.ro{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;padding:22px}}
+.tag{font-size:14px;font-weight:600;opacity:.88}
+.big{display:flex;align-items:baseline;gap:6px;margin:2px 0}
+.big .num{font-size:clamp(68px,20cqi,104px);font-weight:700;line-height:.9}
+.big .u{font:600 26px/1 "Barlow Semi Condensed",Barlow,sans-serif}
+.big.two{gap:8px 22px;flex-wrap:wrap}
+.big.two .num{font-size:clamp(48px,13cqi,72px)}
+.rng{font-size:15px;opacity:.92}
+.ctx{font-size:14px;opacity:.75;margin-top:6px}
+.ro .hot{color:#ffb39a;font-weight:600}
+.dg{margin:0}
+.dg svg{display:block;width:100%;height:auto;max-height:240px}
+.dg text{font:600 11px Barlow,sans-serif;fill:#fff;paint-order:stroke;stroke:var(--deep);stroke-width:4px;stroke-linejoin:round}
+.dg figcaption{font-size:13px;opacity:.82;margin-top:4px}
+.glow{animation:gl 1.4s ease-in-out infinite alternate}
+@keyframes gl{from{opacity:.3}to{opacity:.85}}
+.blk .bh{font-size:28px;line-height:1.1;margin:6px 0}
+.blk p{margin:0 0 12px;opacity:.92}
+.sw{min-height:44px;border:0;border-radius:999px;background:#fff;color:#0a5470;font-weight:700;padding:0 18px;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.tiles:empty{display:none}
+@container (min-width:560px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--panel);border-radius:12px;padding:12px}
+.tile .k{font-size:13px;font-weight:600;color:var(--mute)}
+.tile .v{font:700 23px/1.1 "Barlow Semi Condensed",Barlow,sans-serif;margin-top:2px}
+.tile .s{font-size:13px;color:var(--mute);margin-top:3px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.sec{margin-top:26px}
+.sec h2{font-size:24px;line-height:1.1;margin:0 0 6px}
+.row{display:grid;gap:2px;padding:12px 0;border-top:1px solid var(--line)}
+@container (min-width:560px){.row{grid-template-columns:10em minmax(0,1fr);gap:16px}}
+.row .k{font-size:14px;font-weight:600;color:var(--mute);padding-top:1px}
+.row .v{font-weight:600;font-size:17px}
+.row .w{font-size:15px;color:var(--mute);margin-top:3px}
+.row .alt{font-size:15px;margin-top:5px}
+.tips{margin:0 0 6px;padding-left:1.2em}
+.tips li{margin:7px 0}
+.wo{background:color-mix(in srgb,var(--hot) 10%,var(--bg));border-radius:12px;padding:6px 16px 6px 34px}
+.wo li::marker{color:var(--hot)}
+.foot{font-size:14px;color:var(--mute);margin:24px 0 0}
+</style>
+<section class="out" id="out" aria-label="Recommended settings">
+  <div class="ro" id="ro"></div>
+  <div class="tiles" id="tiles"></div>
+  <div id="detail"></div>
+  <p class="foot">Starting points from standard charts and shop practice. Run a test on scrap of the same material and thickness, then adjust: machines, fit-up and technique all shift the numbers.</p>
+  <p class="foot" id="ver">Version 1.2 · works offline once installed</p>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const TH=[0.6,0.8,1,1.2,1.6,2,2.5,3,4,5,6,8,10,12];
+const GA=['24 ga','22 ga','20 ga','18 ga','16 ga','14 ga','12–13 ga','11 ga','≈ 5/32 in','≈ 3/16 in','≈ 1/4 in','≈ 5/16 in','≈ 3/8 in','≈ 1/2 in'];
+// Base amps for a butt joint in flat, by thickness index
+const T_ST=[[20,30],[25,40],[35,50],[45,60],[60,80],[75,95],[90,115],[105,135],[130,160],[150,185],[170,210],[190,230],[200,250],[210,260]];
+const T_AL=[[25,40],[35,55],[45,65],[55,75],[70,95],[85,110],[100,130],[120,150],[145,180],[170,210],[190,240],[220,270],[240,300],[260,320]];
+const M_ST=[[25,35],[30,50],[40,60],[50,70],[65,90],[80,105],[95,120],[110,140],[135,165],[150,190],[170,210],[190,240],[200,260],[220,280]];
+const M_AL=[null,null,null,null,[70,100],[85,115],[95,125],[110,140],[130,165],[150,185],[170,210],[200,250],[220,280],[240,300]];
+
+const SSN=['Use stainless-only brushes, flap discs and files. Carbon steel contamination rusts.','Back purge full-penetration welds and tube with argon, or the back oxidises (“sugaring”).','Watch the colour: straw to light gold is good; blue, purple or grey means too much heat and lost corrosion resistance.','Keep interpass below about 150 °C. Stainless distorts more than mild steel: tack close and alternate.'];
+const MAT={
+ms:{c:'Mild steel',sub:'plate · tube',sh:'Mild steel',n:'Mild steel',fam:'st',col:'#8f9ca5',tf:1,mf:1,
+ tF:['ER70S-6','Wets in and flows well on clean steel.','ER70S-2 if you can’t get all the scale or rust off: extra deoxidisers clean up the puddle.'],
+ mF:['ER70S-6','Standard solid wire for mild steel.','Gasless flux-core (E71T-11) for outside work; it runs on DCEN.'],
+ N:['Grind off mill scale, rust and paint 20–25 mm back from the joint. Scale causes porosity and a sluggish puddle.','Galvanised: grind the zinc off first. Zinc fumes make you sick.','No preheat needed at these thicknesses unless the steel is very cold (under about 10 °C).']},
+cm:{c:'Chromoly',sub:'4130',sh:'Chromoly',n:'Chromoly 4130',fam:'st',col:'#7d8a91',tf:.95,mf:.95,why:'chromoly wants low heat input',
+ tF:['ER70S-2','The usual choice for thin-wall 4130 that won’t be heat-treated after welding: a softer, ductile weld that gains strength by mixing with the 4130.','ER80S-D2 for thicker sections or where higher weld strength is specified. ER4130 only if the part is heat-treated after welding.'],
+ mF:['ER70S-6','Fine for brackets and non-critical parts.','ER80S-D2 where higher strength is specified. For thin-wall tube structures TIG is the better process.'],
+ N:['Clean to bright metal, then acetone. No oil or marker near the joint.','Thin-wall tube (up to about 3 mm) needs no preheat in a warm shop. Preheat thicker sections, or in a cold shop, to about 150–200 °C.','Never quench. Let it air cool out of drafts; fast cooling makes the heat-affected zone brittle.','Finish every weld with a down-slope or crater fill. Crater cracks start failures.']},
+s4:{c:'Stainless',sub:'304',sh:'SS 304',n:'Stainless 304',fam:'st',col:'#c3ccd1',tf:.85,mf:.9,why:'stainless holds heat',
+ tF:['ER308L','Low-carbon match for 304; the L stops carbide forming and rusting along the weld.','ER308LSi flows and wets a little better. ER309L for stainless to mild steel.'],
+ mF:['ER308LSi','The silicon helps the wire wet in on MIG.','ER309LSi for stainless to mild steel.'],N:SSN},
+s6:{c:'Stainless',sub:'316',sh:'SS 316',n:'Stainless 316',fam:'st',col:'#bcc6cc',tf:.85,mf:.9,why:'stainless holds heat',
+ tF:['ER316L','Keeps the molybdenum that gives 316 its corrosion resistance.','ER316LSi flows better. ER309L for stainless to mild steel.'],
+ mF:['ER316LSi','Matching wire with silicon for better wetting.','ER309LSi for stainless to mild steel.'],N:SSN},
+a6:{c:'Aluminium',sub:'6061',sh:'Al 6061',n:'Aluminium 6061',fam:'al',col:'#d6dde1',tf:1,mf:1,
+ tF:['ER4043','Fluid, crack-resistant and easy to run, with bright, smooth beads.','ER5356 for a stronger weld, a better colour match after anodising, or joining to 5xxx.'],
+ mF:['ER5356','Stiffer wire that feeds more reliably and gives a stronger weld.','ER4043 resists cracking and wets better, but it’s soft: spool gun or push-pull only.'],
+ N:['Degrease with acetone first, then brush with a stainless brush kept only for aluminium. Brushing oily metal just smears the oil in.','Weld within a few hours of cleaning; the oxide grows back.','6061 is crack-sensitive: always add filler, and fill the crater at the end of each run.','Over about 6 mm, preheat to around 100 °C, no more than about 120 °C.','The heat-affected zone of 6061-T6 loses a lot of its strength after welding unless it’s re-heat-treated.']},
+a5:{c:'Aluminium',sub:'5052 · 5083',sh:'Al 5xxx',n:'Aluminium 5052/5083',fam:'al',col:'#cfd7db',tf:.92,mf:.95,why:'5xxx conducts less heat than 6061',
+ tF:['ER5356','Matches the magnesium in 5052 and 5083 for strength and corrosion resistance.','ER5183 on 5083 for a bit more strength. Avoid ER4043 on high-magnesium alloys like 5083.'],
+ mF:['ER5356','Matches the base metal and feeds well.','ER5183 on 5083 for higher strength.'],
+ N:['Degrease with acetone, then brush with a dedicated stainless brush.','Black soot beside the weld is magnesium oxide from 5356. It’s normal and brushes off.','Not heat-treatable, so the weld zone loses less strength than heat-treated 6061.']},
+ac:{c:'Aluminium',sub:'cast',sh:'Cast Al',n:'Cast aluminium',fam:'al',col:'#b9bcb6',tf:1,
+ tF:['ER4043','Silicon-rich like most castings (A356, LM25), fluid and forgiving.','ER4047 is even more fluid, handy on porous castings. Magnesium-type castings (5xx series) take ER5356.'],
+ N:['Castings are often oil-soaked. Heat the area until it stops smoking to bake the oil out, then clean.','Preheat thick castings to about 120–150 °C so a puddle forms before the casting soaks the heat away.','Grind cracks right out and drill a small hole at each end so they don’t keep running.','Porosity is common: grind it out and re-weld. More cleaning (lower % EN) helps on dirty castings.']},
+ti:{c:'Titanium',sub:'Gr 2 · Gr 5',sh:'Titanium',n:'Titanium',fam:'st',col:'#a9a196',tf:.85,why:'titanium holds heat',
+ tF:['ERTi-2 (Gr 2) · ERTi-5 (Gr 5)','Match the filler grade to the base metal.','Some fabricators use ERTi-2 on thin Grade 5 for extra ductility where full matching strength isn’t needed.'],
+ N:['Cleanliness is everything: dedicated Scotch-Brite or carbide burr, acetone, lint-free wipes, nitrile gloves. No bare hands on the joint or filler.','Keep the hot metal shielded until it drops below about 400 °C: big gas-lens cup, trailing shield on longer runs, back purge always.','Read the colour: bright silver is ideal, light straw is OK, dark straw or blue means contamination, grey or white powder means cut it out.','Keep the hot end of the filler inside the gas shield, and don’t dip the tungsten.']},
+in:{c:'Inconel',sub:'625 · 718',sh:'Inconel',n:'Inconel',fam:'st',col:'#a3a39a',tf:.9,why:'Inconel wants low heat input',
+ tF:['ERNiCrMo-3 (625) · ERNiFeCr-2 (718)','ERNiCrMo-3 is also the go-to for Inconel to stainless, such as exhaust flanges.','718 is age-hardening: if it will be heat-treated after welding, stick with ERNiFeCr-2 so the weld responds too.'],
+ N:['The puddle is sluggish and doesn’t wet out like stainless. Guide the filler into the toes rather than waiting for it to flow.','Keep heat input and interpass low (under about 150 °C) to avoid hot cracking.','Sulphur, lead, oil and marker pen cause cracking. Clean with acetone and keep it clean.','Back purge tube and exhaust work; fill craters with a slow down-slope.']}
+};
+const MORDER=Object.keys(MAT);
+const BLK={ac:'Oily, porous castings weld far better with TIG on AC, where the cleaning action deals with the dirt.',ti:'Titanium needs shielding and control that only TIG gives in a normal shop.',in:'Inconel can be pulse-MIGed, but for exhaust and thin work TIG gives the control it needs.'};
+// name, TIG factor, MIG factor
+const JN={butt:['Butt',1,1],fil:['Fillet / T',1.2,1.15],lap:['Lap',1.15,1.1],inc:['Inside corner',1.15,1.1],outc:['Outside corner',.85,.9],edge:['Edge',.75,.85],tb:['Tube butt',.9,.95],tf:['Fishmouth',1,1]};
+const JW={fil:'a fillet (heat flows into two plates)',lap:'a lap (the bottom plate soaks up heat)',inc:'an inside corner (two plates meet)',outc:'an outside corner (edges melt fast)',edge:'an edge joint (only two edges to melt)',tb:'tube (heat builds as you go round)'};
+const PN={flat:['Flat',1,1],hor:['Horizontal',.95,.95],ver:['Vertical',.9,.82],ovh:['Overhead',.9,.88]};
+const FLOW={6:'7–9',7:'8–10',8:'9–12',10:'12–15',12:'15–20'},CUPMM={6:'9.5',7:'11',8:'12.5',10:'16',12:'19'};
+
+const TT={
+butt:['Torch straight over the joint (90° work angle).','Filler at 15–20° to the surface, dabbed into the leading edge of the puddle.','Let both edges melt and join into one puddle before adding filler.'],
+fil:['Torch at 45°, splitting the angle between the plates.','Aim the arc into the root and get both plates wet before adding filler.','Add filler at the top toe (the upright plate) so the puddle doesn’t sag onto the bottom plate.','Different thicknesses? Point the arc more at the thicker plate.','Gas lens and 6–8 mm stickout to see and reach the root.'],
+lap:['Torch about 60° from the bottom plate. Favour the bottom plate: the top edge melts first.','Start the puddle on the bottom plate, wash it up to the top edge, and add filler there.','Clamp the sheets tight; any gap between them means burn-through.'],
+inc:['Torch at 45° into the corner, like a fillet.','Gas lens and 6–8 mm stickout to reach the root; walking the cup works well here.','Keep the bead flat to slightly concave, tied into both plates.'],
+outc:['Torch straight into the corner, splitting the angle.','Edges melt fast: keep the arc short and keep moving. Drop amps if the corner slumps.','Fill the V with filler. Thin flush corners can be fused without filler, but not 6061, which cracks.'],
+edge:['Torch straight down on the edges.','Fuse the two edges together; add a little filler for a cap if needed (always on 6061).','Edge welds are for flanges and sealing, not load.'],
+tb:['Tack at 3–4 points around the tube.','Keep the torch square to the surface and roll your wrist as you go round, or roll the tube.','Weld in quarters, finishing each with down-slope and overlapping the last start.'],
+tf:['Tack at 12, 3, 6 and 9 o’clock, then weld opposite quarters alternately so the tube doesn’t pull over.','Keep splitting the angle between the tubes as it changes around the joint; favour the heavier tube.','Heat builds fast in small tube: ease off the pedal as you go round.','At the tight side of the joint (the acute crotch), add more filler for a smooth blend.']};
+const MT={
+butt:['Gun straight over the joint, pushing 5–15°.'],
+fil:['Gun at 45° between the plates, pushing 5–15°, wire aimed into the root.','Horizontal fillet: point slightly more at the bottom plate so the top toe doesn’t undercut.','Different thicknesses? Aim more at the thicker plate.'],
+lap:['Gun about 60° from the bottom plate, aimed where the top edge meets the bottom plate.','Clamp the sheets tight; gaps blow through.'],
+inc:['Gun at 45° into the corner, wire into the root, pushing 5–15°.','Keep the stickout steady as the nozzle nears the walls.'],
+outc:['Gun straight into the corner, pushing 5–15°.','Edges burn back fast: keep moving.'],
+edge:['MIG isn’t great on edge joints. Keep settings low and travel fast, or TIG it.'],
+tb:['Tack at 3–4 points and weld in segments around the tube.','Keep the gun square to the surface; stop and reposition rather than stretching.'],
+tf:['Tack at 4 points and weld opposite quarters alternately.','Keep the wire in the root, splitting the angle between the tubes as it changes.','Short runs on thin tube; let it cool between.']};
+const PT={hor:'Horizontal: amps down about 5%. Tilt the torch up 5–10° and add filler at the top edge so the puddle doesn’t sag.',ver:'Vertical: amps down about 10%. Weld uphill with a small puddle and quick dabs; 1–2 Hz pulse helps.',ovh:'Overhead: amps down about 10%. Keep the puddle small and fast, brace well, and use a little more gas.'};
+
+// Section geometry: plates, bead, torch target, torch rotation, rod [x,y,rotation], work angle
+const GEO={
+butt:{v:8,p:'<rect x="16" y="96" width="100" height="22"/><rect x="124" y="96" width="100" height="22"/>',b:'<path d="M110 96Q120 82 130 96Z"/><rect x="116" y="96" width="8" height="22"/><path d="M114 118Q120 124 126 118Z"/>',t:[120,88],r:0,rod:[126,88,70],a:'90°'},
+fil:{v:14,p:'<rect x="16" y="110" width="208" height="20"/><rect x="140" y="22" width="18" height="88"/>',b:'<path d="M140 110V92L122 110Z"/>',t:[134,104],r:-45,rod:[128,106,-75],a:'45°'},
+lap:{v:32,p:'<rect x="16" y="112" width="208" height="16"/><rect x="136" y="96" width="88" height="16"/>',b:'<path d="M136 112V96L120 112Z"/>',t:[130,106],r:-30,rod:[124,108,-75],a:'60°'},
+inc:{v:14,p:'<rect x="40" y="112" width="184" height="18"/><rect x="40" y="22" width="18" height="90"/>',b:'<path d="M58 112V94L76 112Z"/>',t:[64,106],r:45,rod:[70,108,75],a:'45°'},
+outc:{v:-4,p:'<path d="M120 88L76.2 131.8L87.5 143.1L120 110.6Z"/><path d="M120 88L120 110.6L152.5 143.1L163.8 131.8Z"/>',b:'<path d="M110 98L120 88L130 98Q120 70 110 98Z"/>',t:[120,80],r:0,rod:[126,80,60],a:'90°'},
+edge:{v:-6,p:'<rect x="102" y="86" width="18" height="56"/><rect x="120" y="86" width="18" height="56"/>',b:'<path d="M103 86Q120 68 137 86Z"/>',t:[120,74],r:0,rod:[126,74,65],a:'90°'},
+tb:{v:2,p:'<rect x="16" y="92" width="100" height="7"/><rect x="16" y="121" width="100" height="7"/><rect x="124" y="92" width="100" height="7"/><rect x="124" y="121" width="100" height="7"/>',b:'<path d="M111 92Q120 80 129 92Z"/><rect x="116" y="92" width="8" height="7"/><rect x="116" y="121" width="8" height="7"/><path d="M111 128Q120 140 129 128Z"/>',t:[120,82],r:0,rod:[127,82,68],a:'90°'},
+tf:{v:14,p:'<rect x="16" y="104" width="208" height="8"/><rect x="16" y="134" width="208" height="8"/><rect x="120" y="22" width="7" height="82"/><rect x="153" y="22" width="7" height="82"/>',b:'<path d="M120 104V92L108 104Z"/><path d="M160 104V92L172 104Z"/>',t:[115,99],r:-45,rod:[110,101,-75],a:'45°'}};
+const TORCH='<line x1="0" y1="-2" x2="0" y2="-10" stroke="#cfd6da" stroke-width="2.6"/><path d="M-5 -10H5L9 -30H-9Z" fill="#e7b48c" stroke="rgba(0,0,0,.3)"/><rect x="-8" y="-58" width="16" height="28" rx="3" fill="#2b3338"/><rect x="-5" y="-66" width="10" height="9" rx="2" fill="#3a444a"/>';
+const GUN='<line x1="0" y1="-2" x2="0" y2="-12" stroke="#c98a4a" stroke-width="1.8"/><rect x="-7" y="-34" width="14" height="22" rx="3" fill="#c9cfd2" stroke="rgba(0,0,0,.3)"/><rect x="-9" y="-64" width="18" height="30" rx="4" fill="#2b3338"/>';
+
+// Thick-to-thin sections: thin part drawn thin, torch tilted toward the thick part, plates labelled
+const GEO2={
+butt:{v:22,p:'<path d="M16 94H88L116 110V118H16Z"/><rect x="124" y="110" width="100" height="8"/>',b:'<path d="M110 106.6Q120 95 132 110Z"/><rect x="116" y="110" width="8" height="8"/><path d="M114 118Q120 123 126 118Z"/>',t:[119,100],r:12,rod:[128,104,72],a:'≈ 80°',l:[[52,136,'Thick','middle'],[174,136,'Thin','middle']],w:'Thick and thin plates edge to edge, thick edge tapered'},
+fil:{v:14,p:'<rect x="16" y="104" width="208" height="26"/><rect x="146" y="22" width="7" height="82"/>',b:'<path d="M146 104V91L133 104Z"/>',t:[139,99],r:-30,rod:[134,101,-78],a:'60°',l:[[90,144,'Thick','middle'],[160,52,'Thin','start']],w:'Thin piece standing on the thick plate'},
+lap:{v:26,p:'<rect x="16" y="106" width="208" height="24"/><rect x="136" y="99" width="88" height="7"/>',b:'<path d="M136 106V98L126 106Z"/>',t:[130,101],r:-22,rod:[125,103,-78],a:'65°',l:[[80,144,'Thick','middle'],[180,92,'Thin','middle']],w:'Thin sheet on top of the thick plate'},
+inc:{v:14,p:'<rect x="40" y="106" width="184" height="24"/><rect x="40" y="22" width="7" height="84"/>',b:'<path d="M47 106V92L61 106Z"/>',t:[53,101],r:30,rod:[58,103,78],a:'60°',l:[[150,144,'Thick','middle'],[34,64,'Thin','end']],w:'Thin piece on the end of the thick plate'},
+outc:{v:-2,p:'<path d="M120 88L76.2 131.8L87.5 143.1L127.1 103.5Z"/><path d="M120 88L127.1 103.5L159.6 136L163.8 131.8Z"/>',b:'<path d="M111 97L120 88L127 95Q120 76 111 97Z"/>',t:[119,80],r:10,rod:[127,82,62],a:'≈ 80°',l:[[66,114,'Thick','end'],[174,118,'Thin','start']],w:'Thick and thin edges meeting at a corner'},
+edge:{v:-4,p:'<rect x="98" y="86" width="22" height="56"/><rect x="120" y="86" width="7" height="56"/>',b:'<path d="M99 86Q112 70 127 86Z"/>',t:[116,76],r:8,rod:[124,78,65],a:'≈ 80°',l:[[92,122,'Thick','end'],[133,122,'Thin','start']],w:'Thick and thin edges side by side'},
+tb:{v:0,p:'<rect x="16" y="88" width="100" height="12"/><rect x="16" y="120" width="100" height="12"/><rect x="124" y="88" width="100" height="5"/><rect x="124" y="127" width="100" height="5"/>',b:'<path d="M110 88Q120 76 130 88Z"/><rect x="116" y="88" width="8" height="5"/><rect x="116" y="127" width="8" height="5"/><path d="M110 132Q120 144 130 132Z"/>',t:[119,78],r:10,rod:[128,80,68],a:'≈ 80°',l:[[66,114,'Thick wall','middle'],[174,114,'Thin wall','middle']],w:'Thin-wall tube to a thick-wall tube or fitting'},
+tf:{v:14,p:'<rect x="16" y="100" width="208" height="14"/><rect x="16" y="128" width="208" height="14"/><rect x="124" y="22" width="4" height="78"/><rect x="156" y="22" width="4" height="78"/>',b:'<path d="M124 100V90L114 100Z"/><path d="M160 100V90L170 100Z"/>',t:[119,95],r:-30,rod:[114,97,-78],a:'60°',l:[[66,125,'Thick wall','middle'],[166,52,'Thin wall','start']],w:'Thin tube onto a thick tube or plate'}};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const ANG={butt:w=>`Tilt the ${w} about 10° toward the thick part.`,fil:w=>`${cap(w)} at about 60° to the thick plate rather than 45°, so more of the arc lands on it.`,lap:w=>`${cap(w)} about 65° from the thick bottom plate.`,inc:w=>`${cap(w)} at about 60° to the thick plate rather than 45°, so more of the arc lands on it.`,outc:w=>`Tilt the ${w} about 10° toward the thick part.`,edge:w=>`Tilt the ${w} about 10° toward the thick part.`,tb:w=>`Tilt the ${w} about 10° toward the thick wall.`,tf:w=>`${cap(w)} at about 60° to the thick wall rather than 45°.`};
+const DT=['Start the puddle on the thick part and get it wet before you go near the thin part.','Point the arc about two-thirds at the thick part and let the puddle wash across to the thin edge. Don’t put the arc on the thin edge.','Feed the filler on the thin side: the rod soaks up heat and protects the edge.','Thin edge melting back? Back off the pedal, or flick the arc onto the thick part and add filler.','Clamp a copper or aluminium chill bar against the thin part, close to the joint, to pull heat out.'];
+const DM=['Aim the wire at the thick part, about 1–2 mm from the joint, and let the puddle wash onto the thin edge.','Travel a little faster than you would on the thick part alone; on thin sheet use short runs and let it cool.','Clamp a copper or aluminium chill bar against the thin part near the joint.','Big mismatch on thin sheet? TIG or pulse MIG gives far more control.'];
+const DROP=/^(Aim the arc into the root|Torch at 45°|Torch about 60°|Torch straight|Different thicknesses|Gun at 45°|Gun about 60°|Gun straight|Horizontal fillet)/;
+
+const DEF={p:'tig',m:'a6',i:7,j:'fil',po:'flat',d:'0',n:4};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const valid=x=>!!x&&(x.p==='tig'||x.p==='mig')&&!!MAT[x.m]&&Number.isInteger(x.i)&&x.i>=0&&x.i<TH.length&&!!JN[x.j]&&!!PN[x.po]&&(x.d!=='1'||(Number.isInteger(x.n)&&x.n>=0&&x.n<x.i));
+const pick=x=>({p:x.p,m:x.m,i:x.i,j:x.j,po:x.po,d:x.d==='1'?'1':'0',n:Number.isInteger(x.n)&&x.n>=0&&x.n<TH.length?x.n:Math.max(0,x.i-3)});
+const last=ls.get('weld.last.v1',null);
+let S=valid(last)?pick(last):pick(DEF);
+let SAVED=ls.get('weld.saved.v1',[]);SAVED=Array.isArray(SAVED)?SAVED.filter(valid).map(pick):[];
+const c0=ls.get('weld.cfg.v1',{})||{};
+const CFG={max:Number.isFinite(c0.max)&&c0.max>=50&&c0.max<=1000?c0.max:200,bal:c0.bal==='ep'?'ep':'en',wu:c0.wu==='in'?'in':'m'};
+
+const r5=x=>Math.max(5,Math.round(x/5)*5);
+const fT=x=>String(Math.round(x*2)/2);
+const tTxt=t=>t<10?t.toFixed(1):String(t);
+const pct=x=>(x>1?'+':'−')+Math.round(Math.abs(x-1)*100)+'%';
+const lit=h=>{const n=parseInt(h.slice(1),16);return'#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(v+(255-v)*.4).toString(16).padStart(2,'0')).join('')};
+const row=(k,v,w,a)=>`<div class="row"><div class="k">${k}</div><div><div class="v">${v}</div>${w?`<div class="w">${w}</div>`:''}${a?`<div class="alt">${a}</div>`:''}</div></div>`;
+const sec=(h,x)=>x?`<section class="sec"><h2>${h}</h2>${x}</section>`:'';
+const tile=(k,v,s)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+const ul=(a,c)=>`<ul class="tips ${c||''}">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+const lbl=(x,y,l,d,t)=>{const a=d*Math.PI/180,s=Math.sin(a);return`<text x="${(x+l*s).toFixed(1)}" y="${(y-l*Math.cos(a)+4).toFixed(1)}" text-anchor="${s>.2?'start':s<-.2?'end':'middle'}">${t}</text>`};
+
+function dg(j,big){
+  const g=big&&S.d==='1'?GEO2[j]:GEO[j];
+  if(!big)return`<svg viewBox="0 -6 240 156" aria-hidden="true"><g fill="currentColor" opacity=".55">${g.p}</g><g fill="var(--hot)">${g.b}</g></svg>`;
+  const m=MAT[S.m],al=m.fam==='al',T=S.p==='tig',[x,y]=g.t;
+  let s=`<svg viewBox="0 ${g.v} 240 ${150-g.v}" role="img" aria-label="Section of a ${JN[j][0].toLowerCase()} joint showing the ${T?'torch and filler':'gun'} angle"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lit(m.col)}"/><stop offset="1" stop-color="${m.col}"/></linearGradient><linearGradient id="bd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d98a"/><stop offset=".45" stop-color="#d0924a"/><stop offset=".75" stop-color="#8a64b4"/><stop offset="1" stop-color="#4a86c8"/></linearGradient></defs>`;
+  s+=`<g fill="url(#pg)" stroke="rgba(0,0,0,.4)">${g.p}</g><g fill="${al?'#eef3f5':'url(#bd)'}" stroke="rgba(0,0,0,.3)">${g.b}</g>`+(g.l||[]).map(([lx,ly,lt,la])=>`<text x="${lx}" y="${ly}" text-anchor="${la}">${lt}</text>`).join('');
+  if(T){const[rx,ry,rr]=g.rod;s+=`<line x1="0" y1="-1" x2="0" y2="-62" transform="translate(${rx} ${ry}) rotate(${rr})" stroke="#e2d3ad" stroke-width="2.4" stroke-linecap="round"/>`+lbl(rx,ry,68,rr,'Filler')}
+  s+=`<circle class="glow" cx="${x}" cy="${y+3}" r="6" fill="#fff1d6"/><g transform="translate(${x} ${y}) rotate(${g.r})">${T?TORCH:GUN}</g>`+lbl(x,y,72,g.r,(T?'Torch ':'Gun ')+g.a);
+  return s+'</svg>';
+}
+
+const rodT=(t,al)=>al?(t<=2?['1.6','1.6 mm']:t<=4?['2.4','2.4 mm']:t<=8?['3.2','3.2 mm']:['3.2 / 4.0','3.2 mm, or 4.0 mm on fill passes']):(t<=1.2?['1.0','1.0 mm (1.2 mm also fine)']:t<=2.5?['1.6','1.6 mm']:t<=5?['2.4','2.4 mm']:['2.4 / 3.2','2.4 mm root, 3.2 mm fill and cap']);
+const hzF=t=>t<=1.2?150:t<=2?130:t<=3?120:t<=5?100:t<=8?90:80;
+const enF=t=>t<=1.6?68:t>=8?76:t>=5?73:70;
+function dualTips(w){
+  const t=TH[S.i],al=MAT[S.m].fam==='al',a=[ANG[S.j](w)].concat(w==='torch'?DT:DM);
+  if(al&&t>=4)a.push('Preheat the thick part to about 100 °C so it doesn’t drag the heat out of the puddle. Leave the thin part cold.');
+  else if(!al&&t>=6)a.push('Warm the thick part first, with the arc or a torch, so the puddle forms before the thin part overheats.');
+  return a;
+}
+const dualWarn=()=>{const r=TH[S.i]/TH[S.n];return r>=4?[`That’s about a ${Math.round(r)}:1 thickness ratio. Past about 4:1 it gets hard: taper the thick part at the joint, add a transition piece, or use pulse.`]:[]};
+
+function prep(){
+  const t=TH[S.i],al=MAT[S.m].fam==='al',T=S.p==='tig',j=S.j,L=[];
+  if(S.d==='1'){
+    const tn=TH[S.n];
+    if(j==='butt'||j==='tb')L.push(['Edge prep',`Taper the thick ${j==='tb'?'wall':'edge'} down to about ${tTxt(tn)} mm over at least ${fT(2.5*(t-tn))} mm (a 1:2.5 slope), then prep and gap it as for ${tTxt(tn)} mm.`]);
+    else if(j==='lap'){L.push(['Fit-up',`Thin sheet on top, clamped tight. Overlap at least 5× the thin thickness (≈ ${fT(5*tn)} mm).`]);L.push(['Fillet size',`Leg ≈ ${tTxt(tn)} mm, the thin sheet’s thickness.`])}
+    else if(j==='outc'||j==='edge')L.push(['Fit-up',`Let the thick edge stand about ${tTxt(tn)} mm proud of the thin one, then melt it down onto the thin edge. The extra metal acts as filler and shields the thin edge.`]);
+    else L.push(['Fillet size',`Leg ≈ ${tTxt(tn)} mm, the thin part’s thickness. The weld only needs to match the thinner piece; a bigger fillet just cooks it.`]);
+    return L.map(x=>row(x[0],x[1])).join('');
+  }
+  const P=T?(t<=3?'1':t<=5?'1–2':t<=6?'2–3':t<=8?'3–5':t<=10?'4–6':'6–9'):(t<=5?'1':t<=6?'1–2':t<=8?'2–3':t<=10?'3–4':'4–6');
+  if(j==='butt'){
+    const e=al?(t<=3?'Square edge, tight fit (0–1 mm gap). Aluminium doesn’t bridge gaps well.':t<=6?'60–70° V with a 1.5 mm root face, or square with a small gap up to about 4 mm.':'70–90° V (aluminium likes a wider V), 1.5–2 mm root face. Preheat.')
+      :T?(t<=1.6?'Square edge, butted tight (0–0.5 mm gap).':t<=3?`Square edge, gap up to about half the thickness (≈ ${fT(t/2)} mm) for full penetration.`:t<=5?'Square with a 1.5–2 mm gap, or a 60° V with a 1–1.5 mm root face.':'60° included V, 1–1.5 mm root face, 1.5–2.5 mm root gap.')
+      :(t<=3?'Square edge, 0–1 mm gap (tight on thin sheet).':t<=5?'Square edge with about a 1.5 mm gap, or a 60° V.':'60° V, 1–2 mm root face, 1.5–2 mm gap.');
+    L.push(['Edge prep',e]);
+    if(t>3)L.push(['Passes',`About ${P}: root, then fill and cap`]);
+  }else if(j==='fil'||j==='inc'){
+    L.push(['Fillet size',`Leg ≈ ${fT(t)} mm (equal to the thickness) for full strength. Welding both sides? About ${fT(t*.75)} mm each side.`]);
+    if(t>5)L.push(['Passes',`About ${P} runs for a full-size fillet`]);
+  }else if(j==='lap'){
+    L.push(['Fit-up',`Overlap at least 5× the thickness (≈ ${fT(5*t)} mm), clamped tight.`]);
+    L.push(['Fillet size',`Leg ≈ top sheet thickness (${fT(t)} mm).`]);
+  }else if(j==='outc')L.push(['Fit-up','Open corner (edges meeting at a point) leaves a V to fill and is strongest. A flush corner is fine on thin sheet but low strength.']);
+  else if(j==='edge')L.push(['Fit-up','Edges flush and clamped tight together.']);
+  else if(j==='tb')L.push(['Fit-up',t>3?'Square cut and deburred; walls over 3 mm get a 30–37.5° bevel each side with a 1–1.5 mm land.':'Square cut, deburred inside and out, tight fit (gap 0.5 mm or less).']);
+  else{L.push(['Fit-up','Notch with a hole saw or tube notcher; gaps under 0.5 mm all round. Deburr inside and out.']);L.push(['Fillet size',`Leg ≈ wall thickness (${fT(t)} mm).`])}
+  return L.map(x=>row(x[0],x[1])).join('');
+}
+
+function tig(){
+  const k=S.m,m=MAT[k],t=TH[S.i],J=JN[S.j],P=PN[S.po],al=m.fam==='al',dual=S.d==='1',tn=dual?TH[S.n]:t;
+  const ss=k==='s4'||k==='s6',ti=k==='ti',ni=k==='in';
+  const f=m.tf*J[1]*P[1],base=x=>(al?T_AL:T_ST)[x];
+  let lo,hi,set,ped,ampW;
+  if(!dual){
+    const b=base(S.i);lo=r5(b[0]*f);hi=Math.max(lo+5,r5(b[1]*f));set=r5((lo+hi)/2);ped=r5(hi*1.1);
+    const adj=[];
+    if(J[1]!==1)adj.push(pct(J[1])+' for '+JW[S.j]);
+    if(m.tf!==1)adj.push(pct(m.tf)+' because '+m.why);
+    if(P[1]!==1)adj.push(pct(P[1])+' for '+P[0].toLowerCase());
+    ampW=`Base for ${tTxt(t)} mm butt in flat: ${b[0]}–${b[1]} A${adj.length?'; adjusted '+adj.join(', '):''}.`;
+  }else{
+    const A=base(S.n),B=base(S.i),ma=(A[0]+A[1])/2*f,mb=(B[0]+B[1])/2*f,wt=(S.j==='butt'||S.j==='tb')?.2:.3;
+    set=r5(ma+wt*(mb-ma));lo=r5(set*.88);hi=Math.max(lo+5,r5(set*1.12));ped=Math.max(r5(hi*1.1),r5(ma+.55*(mb-ma)));
+    ampW=`On their own, the thin part wants about ${r5(ma)} A and the thick part about ${r5(mb)} A for this joint. Run about ${wt===.2?'a fifth':'a third'} of the way up from the thin number${wt===.2?' (the taper evens out the heat)':''}, with the heat pointed at the thick side.`;
+  }
+  const over=hi>CFG.max,pedS=Math.min(ped,CFG.max);
+  const td=al?(ped<=45?'1.0':ped<=120?'1.6':ped<=200?'2.4':'3.2'):(ped<=50?'1.0':ped<=150?'1.6':ped<=240?'2.4':'3.2');
+  const grind=al?(ped>150?'45–60° included, then a 0.5–1 mm flat':'30–45° included, then a small 0.5 mm flat'):(ped<60?'15–20° included, sharp point':ped<=150?'20–30° included, tiny flat on the tip':'30–45° included, 0.3–0.5 mm flat');
+  const rod=rodT(tn,al);
+  let cup=ti?(ped<=120?10:12):(ped<=70?6:ped<=150?7:ped<=220?8:10);if(al&&cup<7)cup=7;
+  const he=al&&t>=8,flow=ti?'15–20':FLOW[cup];
+  const stick=ti?'3–6 mm, cup close to the work':['fil','inc','tf'].includes(S.j)?'6–8 mm stickout':'3–5 mm stickout';
+  const post=Math.max(ti?15:5,Math.round(ped/(ti?6:10))),pre=ti?'1–2 s':'0.3–0.5 s';
+  const ds=ni?(tn<3?'2–3 s':'3–5 s'):(tn<3?'1–2 s':tn<6?'2–3 s':'3–4 s');
+  const st=r5(set*(al?.5:.3)),fin=r5(set*.3);
+  let hz=hzF(tn);
+  if(['fil','inc','lap'].includes(S.j))hz+=20;else if(S.j==='tf')hz+=10;
+  if(k==='ac')hz-=10;
+  let en=enF(t);if(k==='ac')en-=6;
+  const bal=CFG.bal==='en'?`${en}% EN`:`${100-en}% EP`,balAlt=CFG.bal==='en'?`${100-en}% EP (cleaning)`:`${en}% EN`;
+  const wave=tn<=1.6?'Soft square or triangle':'Advanced square';
+  const pulse=dual||t<=2||((ss||ti||ni||k==='cm')&&t<=4)||S.j==='tb'||S.j==='tf';
+  const pk=r5(set*(dual?1.15:1.1)),pb=r5(pk*(dual?.4:.35));
+  const purge=ti||((ss||ni)&&['butt','tb','tf','outc'].includes(S.j));
+  const sz=dual?`${tTxt(t)} mm to ${tTxt(tn)} mm`:`${tTxt(t)} mm`;
+
+  const ro=`<div class="rd"><div class="tag">TIG · ${al?'AC':'DC electrode negative'}${dual?' · thick to thin':''}</div>
+<div class="big"><span class="num">${set}</span><span class="u">A</span></div>
+<div class="rng">Range ${lo}–${hi} A<br>${over?`<b class="hot">Needs more than your ${CFG.max} A machine</b>`:dual?`Start the puddle on the thick part at up to ${pedS} A, then ride down`:`Machine max ${pedS} A${ped>CFG.max?' (your machine’s limit)':''}, ride the pedal`}</div>
+<div class="ctx">${sz} ${m.n} · ${J[0]} · ${P[0]}</div></div>
+<figure class="dg">${dg(S.j,true)}<figcaption>${dual?'Section view. Arc pointed about two-thirds at the thick part; filler fed on the thin side.':'Section view. Lean the torch 10–20° so you push along the joint; filler at 15–20° to the work.'}</figcaption></figure>`;
+
+  const tiles=tile('Tungsten',`${td} mm`,'<i class="dot" style="background:#3b8fe0"></i>2% lanthanated')+tile('Filler rod',`${rod[0]} mm`,m.tF[0])+tile('Gas',`${flow} L/min`,`${he?'Argon/helium':'Argon'}, #${cup} cup`)+(al?tile('AC',`${hz} Hz`,`balance ${bal}`):tile('Post-flow',`${post} s`,`pre-flow ${pre}`));
+
+  let mach=row('Polarity',al?'AC':'DC electrode negative (DC−)',al?'AC alternates: the positive half blasts off the oxide skin, the negative half puts heat into the job. Use HF start.':'About two-thirds of the heat goes into the work, so you get penetration and the tungsten stays sharp. Use HF start if you have it.')
+   +row('Amps',`Start at ${set} A (range ${lo}–${hi} A)`,`${ampW} Set the machine to ${pedS} A${dual?': use the top of the pedal to get the puddle going on the thick part, then back off as it washes onto the thin edge.':' so full pedal gives a little headroom, then ride the pedal.'}`);
+  if(al)mach+=row('AC frequency',`${hz} Hz`,'Higher frequency squeezes the arc into a tighter, stiffer cone, so heat goes where you point it (fillet roots, thin edges) and the arc stops wandering. Lower gives a wider, softer arc and a wider bead.'+(dual?' Set from the thin part: a tight, focused arc is easier to steer onto the thick side.':''),`Useful range about ${hz-20}–${hz+20} Hz. No frequency control? Older machines run at mains frequency (50 Hz in Australia); keep the arc tight.`)
+   +row('AC balance',bal,'EN (electrode negative) puts heat into the job and keeps the tungsten cool; EP does the cleaning. Aim for a narrow frosty band, 1–3 mm, beside the bead. Band wide and the tungsten balling up? Go more EN.'+(dual?' Set for the thick part, which needs the penetration.':''),`Machine shows it the other way? ${balAlt} is the same setting.`)
+   +row('Waveform',wave,'Advanced square: stiffest, most focused arc. Soft square: quieter, more fluid puddle. Triangle: least heat, for thin sheet. Only if your machine has waveform control.');
+  if(pulse)mach+=row(dual?'Pulse (recommended)':'Pulse (optional)',`1–2 Hz, 50% peak time, ${pk} A peak, ${pb} A background`,dual?'The peaks melt into the thick part; the background lets the thin edge cool between them. The easiest way to stop the thin side melting back.':'Add filler on each peak. Less heat build-up and distortion on thin work, and an even ripple.',(ss||ti||ni)?'Or fast pulse, 100–200 Hz, to narrow the arc and cut heat tint.':'');
+  mach+=row('No pedal (2T/4T)',`Start ${st} A, up-slope 0.2–0.5 s, down-slope ${ds}, finish ${fin} A`,'The down-slope tapers the current so the crater fills instead of cracking.')
+   +row('Gas timing',`Pre-flow ${pre}, post-flow ${post} s`,ti?'Titanium needs a long post-flow: keep the torch over the weld until it stops glowing.':'Post-flow shields the hot tungsten and weld while they cool: about 1 s per 10 A, minimum 5 s. The tungsten should stay shiny.');
+
+  let cons=row('Tungsten',`${td} mm, 2% lanthanated (blue)`,al?'Lanthanated holds a slightly blunted point on an inverter, so there’s no need to ball it. Pure tungsten (green) is only for old transformer machines.':'Lanthanated starts easily and holds a point. Ceriated (grey) is also great at low amps. Avoid thoriated (red): radioactive grinding dust.')
+   +row('Grind',grind,'Grind lengthwise, with a taper about 2–2.5× the diameter long. A sharper point gives a narrower, more focused arc for thin work and fillets; a blunter one gives a wider arc and survives higher amps.'+(dual?' A crisp point makes the arc easier to steer onto the thick part.':''))
+   +row('Filler',`${rod[1]} ${m.tF[0]}`,(dual?'Sized for the thin part: a big rod needs more heat than the thin edge can take. Feed it on the thin side, where it soaks up heat and protects the edge. ':al?'Aluminium rod melts fast, so go a size up from steel. ':'Roughly match the rod to the thickness: too big chills the puddle, too small melts back. ')+m.tF[1],m.tF[2])
+   +row('Gas',`${he?'Argon/helium (e.g. 75/25)':'Pure argon'}, ${flow} L/min${he?', about 50% more with helium':''}`,'Too much flow gets turbulent and pulls in air; too little gives porosity and a grey, oxidised tungsten.'+(he?' Helium adds heat and penetration on thick aluminium. No helium? Use straight argon and preheat.':''))
+   +row('Cup and stickout',`#${cup} (${CUPMM[cup]} mm) gas lens, ${stick}`,'A gas lens gives smooth, even coverage, so you can stick the tungsten out further to see and reach into joints.');
+  if(purge)cons+=row('Back purge',ti?'Always: argon inside, plus a trailing shield on longer runs':'Argon inside the tube or behind the joint: flush, then a few L/min','Without it the back of the weld oxidises (“sugaring”) and loses corrosion resistance.');
+
+  const tips=dual?dualTips('torch').concat(TT[S.j].filter(x=>!DROP.test(x))):TT[S.j].slice();
+  if(S.j==='butt'&&!dual)tips.push(t<=1.6?'Tack every 25–40 mm on thin sheet so the gap doesn’t close up.':'Tack each end, then every 50–75 mm.');
+  if(al)tips.push('Aluminium: wait for the puddle to go shiny and wet before the first dab, keep the rod end inside the gas, and speed up as the part heats.');
+  if(PT[S.po])tips.push(PT[S.po]);
+  const warn=[];
+  if(over)warn.push(`Needs up to about ${hi} A, more than your ${CFG.max} A machine. ${al?'Preheat to about 100 °C, use argon/helium, or bevel and add passes.':'Bevel and add passes, or weld from both sides.'}`);
+  if(dual)warn.push(...dualWarn());
+  return{a:`${set} A`,b:`${dual?`Thick to thin · peak ${pedS} A · `:''}TIG ${al?'AC':'DC−'} · ${td} tungsten · ${rod[0]} ${m.tF[0]}${al?` · ${hz} Hz · ${bal}`:''}`,ro,tiles,
+    detail:sec('Machine',mach)+sec('Consumables',cons)+sec('Technique',ul(tips)+prep())+sec('Watch-outs',ul(warn.concat(m.N),'wo'))};
+}
+
+function blocked(h,p){
+  return{a:'MIG',b:'Not suited: use TIG',tiles:'',detail:'',
+    ro:`<div class="rd blk"><div class="tag">MIG</div><h2 class="bh">${h}</h2><p>${p}</p><button type="button" class="sw" data-k="p" data-v="tig">Switch to TIG</button></div><figure class="dg">${dg(S.j,true)}</figure>`};
+}
+
+function mig(){
+  const k=S.m,m=MAT[k],t=TH[S.i],J=JN[S.j],P=PN[S.po],al=m.fam==='al',ss=k==='s4'||k==='s6',dual=S.d==='1',tn=dual?TH[S.n]:t;
+  if(!m.mF)return blocked(`MIG isn’t the right tool for ${m.n.toLowerCase()}.`,BLK[k]);
+  const tbl=al?M_AL:M_ST;
+  if(!tbl[dual?S.n:S.i])return blocked(dual?'The thin part is too thin for MIG aluminium.':'Too thin for MIG aluminium.','Under 1.6 mm it mostly burns through. TIG it on AC, or try pulse MIG with 0.9 mm wire if your machine has it.');
+  const f=m.mf*J[2]*P[2];
+  let lo,hi,set,ampW='';
+  if(!dual){const b=tbl[S.i];lo=r5(b[0]*f);hi=Math.max(lo+5,r5(b[1]*f));set=r5((lo+hi)/2)}
+  else{const A=tbl[S.n],B=tbl[S.i],ma=(A[0]+A[1])/2*f,mb=(B[0]+B[1])/2*f,wt=(S.j==='butt'||S.j==='tb')?.2:.3;set=r5(ma+wt*(mb-ma));lo=r5(set*.9);hi=Math.max(lo+5,r5(set*1.1));ampW=` On their own, the thin part wants about ${r5(ma)} A and the thick part about ${r5(mb)} A; these settings sit about ${wt===.2?'a fifth':'a third'} of the way up, with the wire aimed at the thick side.`}
+  const over=hi>CFG.max;
+  const spray=al||(set>=190&&tn>=5&&(S.po==='flat'||S.po==='hor'));
+  let w=al?(set<=120?.9:set<=200?1:1.2):spray?(set<230?1:1.2):(set<=55?.6:set<=140?.8:set<=180?.9:1);
+  if(dual&&!al&&tn<=1.2&&w>.8)w=.8;
+  const K=al?{0.9:.075,1:.062,1.2:.046}:{0.6:.09,0.8:.055,0.9:.045,1:.04,1.2:.03};
+  const wf=set*K[w];
+  let v=al?13.5+.045*set:spray?14+.05*set:13.5+.04*set;if(ss&&!spray)v-=.5;v=Math.round(v*2)/2;
+  const wT=x=>CFG.wu==='m'?x.toFixed(1):String(Math.round(x*39.37/5)*5),wu=CFG.wu==='m'?'m/min':'in/min';
+  const tr=al?'spray (or pulse)':spray?'spray':'short-circuit';
+  let gas,gs,flow;
+  if(al){gas=t>=10?'Argon/helium mix, or pure argon':'Pure argon';gs='Argon';flow='16–22'}
+  else if(ss){gas=spray?'Argon + 1–2% O₂ or 2% CO₂':'Tri-mix (helium/argon/2–3% CO₂) or argon + 2% CO₂';gs=spray?'Ar + 2% O₂/CO₂':'Tri-mix';flow='15–20'}
+  else{gas=spray?'Argon + 5–18% CO₂ (spray needs 80%+ argon)':tn<=3?'Argon + 5–10% CO₂ (light mix)':'Argon + 15–18% CO₂ (general mix)';gs=spray?'High-argon mix':tn<=3?'Ar + 5–10% CO₂':'Ar + 15–18% CO₂';flow=spray?'15–20':'12–16'}
+  const ctwd=al?'12–18 mm':spray?'15–20 mm':w<=.8?'6–10 mm':'8–12 mm';
+  const sz=dual?`${tTxt(t)} mm to ${tTxt(tn)} mm`:`${tTxt(t)} mm`;
+
+  const ro=`<div class="rd"><div class="tag">MIG · DC electrode positive · ${tr}${dual?' · thick to thin':''}</div>
+<div class="big two"><div><span class="num">${v.toFixed(1)}</span><span class="u">V</span></div><div><span class="num">${wT(wf)}</span><span class="u">${wu}</span></div></div>
+<div class="rng">Voltage ${(v-.5).toFixed(1)}–${(v+.5).toFixed(1)} V · wire ${wT(wf*.9)}–${wT(wf*1.1)} ${wu}<br>${over?`<b class="hot">Up to ${hi} A: more than your ${CFG.max} A machine</b>`:`About ${lo}–${hi} A`}</div>
+<div class="ctx">${sz} ${m.n} · ${J[0]} · ${P[0]}</div></div>
+<figure class="dg">${dg(S.j,true)}<figcaption>${dual?'Section view. Wire aimed at the thick part, 1–2 mm off the joint; push 5–15°.':`Section view. Push the gun 5–15° along the joint${al?'; always push on aluminium':''}.`}</figcaption></figure>`;
+
+  const tiles=tile('Wire',`${w.toFixed(1)} mm`,m.mF[0])+tile('Gas',`${flow} L/min`,gs)+tile('Stickout',ctwd,'contact tip to work')+tile('Amps',`${lo}–${hi} A`,'approx, for synergic');
+
+  const mach=row('Polarity and transfer',`DC electrode positive, ${tr}`,al?'Aluminium runs in spray (or pulse): a stream of fine droplets. It doesn’t short-circuit well.':spray?'Spray: a stream of fine droplets, hot and smooth with deep penetration. Flat and horizontal only, and the gas needs 80%+ argon.':'The wire touches the puddle many times a second: low heat input, works in all positions, good on thin material.')
+   +row('Voltage',`${v.toFixed(1)} V (${(v-.5).toFixed(1)}–${(v+.5).toFixed(1)})`,'Voltage sets the arc length. Too low: stubbing and spatter. Too high: long arc, flat wide bead, burn-through. Tapped machine? Pick the nearest tap.')
+   +row('Wire speed',`${wT(wf)} ${wu}`,'Wire speed sets the amps. Tune by ear: '+(spray?'a smooth, steady hiss.':'a steady frying-bacon crackle.'),CFG.wu==='m'?`≈ ${Math.round(wf*39.37/5)*5} in/min`:`≈ ${wf.toFixed(1)} m/min`)
+   +row('Amps',`About ${lo}–${hi} A`,'For synergic machines (set thickness and wire, then trim) and to check your machine has the range.'+ampW);
+  let cons=row('Wire',`${w.toFixed(1)} mm ${m.mF[0]}`,m.mF[1]+(al?'':' 0.8 mm covers most sheet and tube; 0.9–1.0 mm for thicker work.'),m.mF[2])
+   +row('Gas',`${gas}, ${flow} L/min`,'More flow outdoors or in a draft. Too much causes turbulence and porosity.')
+   +row('Stickout',`${ctwd} contact tip to work`,'Keep it consistent: longer stickout drops the amps and makes the arc wander.');
+  if(al)cons+=row('Feeding','Spool gun or push-pull, U-groove rolls, Teflon liner','Soft aluminium wire kinks in a standard steel setup. Use light drive-roll tension and aluminium contact tips.');
+
+  const tips=dual?dualTips('gun').concat(MT[S.j].filter(x=>!DROP.test(x))):MT[S.j].slice();
+  if(tn<=2&&['butt','outc','tb','lap'].includes(S.j))tips.push('On thin sheet, stitch or skip-weld: short runs spread around to control heat and warping.');
+  if(!dual&&t>3&&S.j==='butt')tips.push('For full penetration, use the gap in the prep below and watch the keyhole.');
+  if(t>=6&&!dual)tips.push('Thick work takes several runs; clean the silica off between them.');
+  if(al)tips.push('Aluminium: always push (10–15°), never drag. Dragging leaves soot and porosity. Travel faster than on steel.');
+  if(S.po==='hor')tips.push('Horizontal: settings down about 5%; angle the gun up 5–10°.');
+  if(S.po==='ver')tips.push(tn<=2.5?'Vertical: thin sheet can run downhill, fast. For anything structural go uphill with a small weave, settings about 15–20% lower.':'Vertical: weld uphill with a small triangle or side-to-side weave; settings about 15–20% lower.');
+  if(S.po==='ovh')tips.push('Overhead: settings down about 10–15%. Small puddle, faster travel, push slightly.');
+  const warn=[];
+  if(over)warn.push(`Needs up to about ${hi} A, more than your ${CFG.max} A machine. Bevel and add passes${al?', preheat,':''} or weld from both sides.`);
+  if(ss)warn.push('Don’t use your steel gas mix on stainless: the CO₂ adds carbon and spoils the corrosion resistance.');
+  if(dual)warn.push(...dualWarn());
+  return{a:`${v.toFixed(1)} V`,b:`${dual?'Thick to thin · ':''}MIG · ${wT(wf)} ${wu} · ${w.toFixed(1)} mm ${m.mF[0]} · ${gs}`,ro,tiles,
+    detail:sec('Machine',mach)+sec('Consumables',cons)+sec('Technique',ul(tips)+prep())+sec('Watch-outs',ul(warn.concat(m.N),'wo'))};
+}
+
+const same=(a,b)=>a.p===b.p&&a.m===b.m&&a.i===b.i&&a.j===b.j&&a.po===b.po&&a.d===b.d&&(a.d!=='1'||a.n===b.n);
+function savedR(){
+  const lab=x=>`${x.p.toUpperCase()} · ${MAT[x.m].sh} · ${x.d==='1'?`${tTxt(TH[x.i])} to ${tTxt(TH[x.n])}`:tTxt(TH[x.i])} mm · ${JN[x.j][0]}${x.po!=='flat'?' · '+PN[x.po][0]:''}`;
+  $('#saved').innerHTML=SAVED.length?SAVED.map((x,n)=>`<span class="sv"><button type="button" data-load="${n}">${lab(x)}</button><button type="button" class="x" data-del="${n}" aria-label="Remove ${lab(x)}">×</button></span>`).join(''):'<p class="empty">Save the jobs you do often and bring them back in one tap.</p>';
+  const has=SAVED.some(x=>same(x,S));
+  $('#save').disabled=has;$('#save').textContent=has?'Saved':'Save this setup';
+}
+
+function norm(){if(S.d==='1'){if(S.i<1)S.i=1;if(!Number.isInteger(S.n)||S.n<0)S.n=Math.max(0,S.i-3);if(S.n>=S.i)S.n=S.i-1}}
+function render(){
+  norm();
+  $('#mats').innerHTML=MORDER.map(k=>{const m=MAT[k],no=S.p==='mig'&&!m.mF;return`<button type="button" class="chip${no?' dim':''}" data-k="m" data-v="${k}">${m.c}<small>${no?'TIG only':m.sub}</small></button>`}).join('');
+  for(const b of document.querySelectorAll('[data-k]'))b.setAttribute('aria-pressed',String(S[b.dataset.k]===b.dataset.v));
+  const t=TH[S.i];
+  $('#tv').innerHTML=`${tTxt(t)}<em>mm</em>`;
+  $('#ts').textContent=`${(t/25.4).toFixed(3)} in · ${GA[S.i]}`;
+  const dual=S.d==='1';
+  $('#tr').min=dual?1:0;$('#tr').value=S.i;$('#tm').disabled=S.i===(dual?1:0);$('#tp').disabled=S.i===TH.length-1;
+  $('#thl').hidden=!dual;$('#thin').hidden=!dual;$('#dh').hidden=!dual;
+  if(dual){const tn=TH[S.n];$('#nv').innerHTML=`${tTxt(tn)}<em>mm</em>`;$('#ns').textContent=`${(tn/25.4).toFixed(3)} in · ${GA[S.n]}`;$('#nr').max=S.i-1;$('#nr').value=S.n;$('#nm').disabled=S.n===0;$('#np').disabled=S.n>=S.i-1;$('#dh').textContent=`${GEO2[S.j].w}. Thickness ratio ${(t/tn).toFixed(1)} : 1.`}
+  const R=S.p==='tig'?tig():mig();
+  $('#ro').innerHTML=R.ro;$('#tiles').innerHTML=R.tiles;$('#detail').innerHTML=R.detail;
+  $('#barA').textContent=R.a;$('#barB').textContent=R.b;
+  for(const b of document.querySelectorAll('#ro [data-k]'))b.setAttribute('aria-pressed','false');
+  savedR();ls.set('weld.last.v1',S);
+}
+
+$('#joints').innerHTML=Object.keys(JN).map(j=>`<button type="button" class="chip jt" data-k="j" data-v="${j}">${dg(j,false)}<span>${JN[j][0]}</span></button>`).join('');
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]');
+  if(b){S[b.dataset.k]=b.dataset.v;render();return}
+  const l=e.target.closest('[data-load]');
+  if(l){const x=SAVED[+l.dataset.load];if(x){S=pick(x);render();$('#out').scrollIntoView({behavior:'smooth',block:'start'})}return}
+  const d=e.target.closest('[data-del]');
+  if(d){SAVED.splice(+d.dataset.del,1);ls.set('weld.saved.v1',SAVED);savedR()}
+});
+$('#tm').addEventListener('click',()=>{if(S.i>0){S.i--;render()}});
+$('#tp').addEventListener('click',()=>{if(S.i<TH.length-1){S.i++;render()}});
+$('#tr').addEventListener('input',e=>{S.i=+e.target.value;render()});
+$('#nm').addEventListener('click',()=>{if(S.n>0){S.n--;render()}});
+$('#np').addEventListener('click',()=>{if(S.n<S.i-1){S.n++;render()}});
+$('#nr').addEventListener('input',e=>{S.n=+e.target.value;render()});
+$('#save').addEventListener('click',()=>{if(!SAVED.some(x=>same(x,S))){SAVED.unshift(pick(S));SAVED=SAVED.slice(0,10);ls.set('weld.saved.v1',SAVED)}savedR()});
+$('#bar').addEventListener('click',()=>$('#out').scrollIntoView({behavior:'smooth',block:'start'}));
+$('#cmax').value=CFG.max;$('#cbal').value=CFG.bal;$('#cwu').value=CFG.wu;
+$('#cmax').addEventListener('change',e=>{const v=Math.round(+e.target.value);CFG.max=v>=50&&v<=1000?v:200;e.target.value=CFG.max;ls.set('weld.cfg.v1',CFG);render()});
+$('#cbal').addEventListener('change',e=>{CFG.bal=e.target.value==='ep'?'ep':'en';ls.set('weld.cfg.v1',CFG);render()});
+$('#cwu').addEventListener('change',e=>{CFG.wu=e.target.value==='in'?'in':'m';ls.set('weld.cfg.v1',CFG);render()});
+render();
+}
+</script>
+<script>
+{
+  if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+  const b=document.getElementById('inst');let ev=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});
+  b.addEventListener('click',async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;b.hidden=true});
+  addEventListener('appinstalled',()=>{b.hidden=true});
+}
+</script>
+</body>
+</html>
