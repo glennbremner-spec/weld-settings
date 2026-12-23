@@ -1,5 +1,5 @@
 // Weld Settings offline cache. Bump V when any file changes.
-const V = 'weld-settings-1.2';
+const V = 'weld-settings-1.3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png',
   'fonts/barlow-400.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2', 'fonts/barlow-sc-600.woff2', 'fonts/barlow-sc-700.woff2'];
 

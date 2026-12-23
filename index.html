@@ -131,7 +131,7 @@ html{overscroll-behavior-y:none}
   <div><div class="svh"><p class="lab">Saved setups</p><button type="button" class="sbtn" id="save">Save this setup</button></div><div class="saved" id="saved"></div></div>
   <details class="cfg"><summary>Machine settings</summary>
     <label for="cmax">Machine max amps <input type="number" id="cmax" min="50" max="1000" step="5" inputmode="numeric"></label>
-    <label for="cbal">AC balance shown as <select id="cbal"><option value="en">% EN (electrode negative)</option><option value="ep">% EP (cleaning)</option></select></label>
+    <label for="cbal">AC balance listed first <select id="cbal"><option value="en">% EN (electrode negative)</option><option value="ep">% EP (cleaning)</option></select></label>
     <label for="cwu">Wire speed in <select id="cwu"><option value="m">m/min</option><option value="in">in/min</option></select></label>
   </details>
 </section>
@@ -185,7 +185,7 @@ html{overscroll-behavior-y:none}
   <div class="tiles" id="tiles"></div>
   <div id="detail"></div>
   <p class="foot">Starting points from standard charts and shop practice. Run a test on scrap of the same material and thickness, then adjust: machines, fit-up and technique all shift the numbers.</p>
-  <p class="foot" id="ver">Version 1.2 · works offline once installed</p>
+  <p class="foot" id="ver">Version 1.3 · works offline once installed</p>
 </section>
 </main>
 
@@ -395,7 +395,7 @@ function tig(){
   if(['fil','inc','lap'].includes(S.j))hz+=20;else if(S.j==='tf')hz+=10;
   if(k==='ac')hz-=10;
   let en=enF(t);if(k==='ac')en-=6;
-  const bal=CFG.bal==='en'?`${en}% EN`:`${100-en}% EP`,balAlt=CFG.bal==='en'?`${100-en}% EP (cleaning)`:`${en}% EN`;
+  const enT=`${en}% EN`,epT=`${100-en}% EP`,bal=CFG.bal==='en'?`${enT} / ${epT}`:`${epT} / ${enT}`;
   const wave=tn<=1.6?'Soft square or triangle':'Advanced square';
   const pulse=dual||t<=2||((ss||ti||ni||k==='cm')&&t<=4)||S.j==='tb'||S.j==='tf';
   const pk=r5(set*(dual?1.15:1.1)),pb=r5(pk*(dual?.4:.35));
@@ -413,7 +413,7 @@ function tig(){
   let mach=row('Polarity',al?'AC':'DC electrode negative (DC−)',al?'AC alternates: the positive half blasts off the oxide skin, the negative half puts heat into the job. Use HF start.':'About two-thirds of the heat goes into the work, so you get penetration and the tungsten stays sharp. Use HF start if you have it.')
    +row('Amps',`Start at ${set} A (range ${lo}–${hi} A)`,`${ampW} Set the machine to ${pedS} A${dual?': use the top of the pedal to get the puddle going on the thick part, then back off as it washes onto the thin edge.':' so full pedal gives a little headroom, then ride the pedal.'}`);
   if(al)mach+=row('AC frequency',`${hz} Hz`,'Higher frequency squeezes the arc into a tighter, stiffer cone, so heat goes where you point it (fillet roots, thin edges) and the arc stops wandering. Lower gives a wider, softer arc and a wider bead.'+(dual?' Set from the thin part: a tight, focused arc is easier to steer onto the thick side.':''),`Useful range about ${hz-20}–${hz+20} Hz. No frequency control? Older machines run at mains frequency (50 Hz in Australia); keep the arc tight.`)
-   +row('AC balance',bal,'EN (electrode negative) puts heat into the job and keeps the tungsten cool; EP does the cleaning. Aim for a narrow frosty band, 1–3 mm, beside the bead. Band wide and the tungsten balling up? Go more EN.'+(dual?' Set for the thick part, which needs the penetration.':''),`Machine shows it the other way? ${balAlt} is the same setting.`)
+   +row('AC balance',bal,'EN (electrode negative) puts heat into the job and keeps the tungsten cool; EP does the cleaning. Aim for a narrow frosty band, 1–3 mm, beside the bead. Band wide and the tungsten balling up? Go more EN.'+(dual?' Set for the thick part, which needs the penetration.':''),'Both numbers are the same setting: EN and EP always add up to 100%. Set whichever one your machine shows; some label EP as “cleaning”.')
    +row('Waveform',wave,'Advanced square: stiffest, most focused arc. Soft square: quieter, more fluid puddle. Triangle: least heat, for thin sheet. Only if your machine has waveform control.');
   if(pulse)mach+=row(dual?'Pulse (recommended)':'Pulse (optional)',`1–2 Hz, 50% peak time, ${pk} A peak, ${pb} A background`,dual?'The peaks melt into the thick part; the background lets the thin edge cool between them. The easiest way to stop the thin side melting back.':'Add filler on each peak. Less heat build-up and distortion on thin work, and an even ripple.',(ss||ti||ni)?'Or fast pulse, 100–200 Hz, to narrow the arc and cut heat tint.':'');
   mach+=row('No pedal (2T/4T)',`Start ${st} A, up-slope 0.2–0.5 s, down-slope ${ds}, finish ${fin} A`,'The down-slope tapers the current so the crater fills instead of cracking.')
