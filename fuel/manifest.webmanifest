@@ -1,0 +1,16 @@
+{
+  "name": "Fuel Calculator",
+  "short_name": "Fuel",
+  "description": "How much fuel to put in for a race, practice or qualifying, and a check of the car's fuel figure against the scales.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b4f56",
+  "theme_color": "#0b4f56",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

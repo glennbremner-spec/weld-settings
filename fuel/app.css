@@ -1,0 +1,99 @@
+/* IDEA   one yellow fuel label you can read across the garage, with the load drawn to scale and a tick for every lap
+   COLOUR petrol straw yellow for fuel, petrol green-blue for controls, flammable-diamond red only when it is wrong
+   TYPE   Sofia Sans, with its extra condensed cut for the readouts
+   LAYOUT laptop: inputs left, label right. Phone: label first and small, inputs under it */
+@font-face{font-family:Sofia;font-weight:400;font-display:swap;src:url(fonts/sofia-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Sofia;font-weight:600;font-display:swap;src:url(fonts/sofia-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:SofiaX;font-weight:600;font-display:swap;src:url(fonts/sofia-sans-extra-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:SofiaX;font-weight:800;font-display:swap;src:url(fonts/sofia-sans-extra-condensed-latin-800-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#0f1b1d);--ink:light-dark(#13262a,#e8f0ef);--mute:light-dark(#4c6164,#9db3b5);--panel:light-dark(#eef3f3,#182a2d);--field:light-dark(#fff,#0f1b1d);--line:light-dark(#c4d1d2,#33494c);
+  --petrol:light-dark(#0b5c63,#5fc0c8);--onpetrol:light-dark(#fff,#0f1b1d);--bar:#0b4f56;
+  --fuel:#f6c722;--fuelink:#1b2422;--red:light-dark(#b8241a,#ff8073)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Sofia,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p,dl,dd,ul{margin:0;padding:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--petrol);outline-offset:2px}
+header{background:var(--bar);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;padding:10px max(16px,calc((100vw - 1180px)/2)) 0}
+h1{font-size:20px;font-weight:600;padding-bottom:8px}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+nav button{flex:none;border:0;background:none;color:#cfe3e5;padding:9px 14px 11px;white-space:nowrap;cursor:pointer;border-bottom:4px solid transparent}
+nav button[aria-current]{color:#fff;font-weight:600;border-color:var(--fuel)}
+nav button:focus-visible{outline-color:#fff;outline-offset:-4px}
+main{max-width:1212px;margin:0 auto;padding:16px;display:grid;gap:20px}
+h2{font-size:20px;font-weight:600}.in h2:not(:first-child){margin-top:14px}.in h2+.hint{margin-top:-8px}.full h2{margin-bottom:8px}
+.in{display:grid;gap:14px;align-content:start}
+.f{display:grid;gap:4px}
+.f>label,.lab{font-weight:600}
+.hint{color:var(--mute);font-size:15px;line-height:1.35}
+.num{display:flex;align-items:stretch;border:2px solid var(--line);border-radius:6px;background:var(--field);height:50px}
+.num:focus-within{border-color:var(--petrol)}
+.num input{flex:1;width:100%;border:0;background:none;text-align:center;font:600 26px/1 SofiaX,Sofia,sans-serif;outline:0;padding:0 4px;-moz-appearance:textfield}
+.num input::placeholder{color:var(--mute);opacity:.7}
+.num .u{align-self:center;color:var(--mute);padding:0 10px 0 2px;white-space:nowrap}
+.num button{width:52px;border:0;background:var(--panel);font-size:24px;line-height:1;cursor:pointer;flex:none;color:var(--petrol)}
+.num button:first-child{border-radius:4px 0 0 4px}.num button:last-child{border-radius:0 4px 4px 0}
+.num button:active{background:var(--line)}
+input[type=text].t,select,textarea{width:100%;height:50px;border:2px solid var(--line);border-radius:6px;background:var(--field);padding:0 12px}
+textarea{height:90px;padding:10px 12px;font-size:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.seg{display:inline-flex;border:2px solid var(--petrol);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:none;color:var(--petrol);padding:8px 14px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--petrol);color:var(--onpetrol);font-weight:600}
+.seg button:focus-visible{outline-offset:-5px}
+.wide{display:flex}.wide button{flex:1}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.b{border:2px solid var(--petrol);background:none;color:var(--petrol);border-radius:6px;padding:9px 16px;min-height:46px;cursor:pointer;font-weight:600}
+.b.main{background:var(--petrol);color:var(--onpetrol)}
+.b.quiet{border-color:transparent;padding-inline:8px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+.b:disabled{opacity:.45;cursor:default}
+.ck{display:flex;gap:12px;align-items:center;min-height:46px;cursor:pointer;font-weight:600}
+.ck input{width:26px;height:26px;accent-color:var(--petrol);flex:none}
+details{border-top:2px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;color:var(--petrol);padding:4px 0}
+details .in{margin-top:12px}
+/* the label */
+.label{background:var(--fuel);color:var(--fuelink);border-radius:10px;padding:18px 20px 20px}
+.label.bad{background:#b8241a;color:#fff}
+.label.empty .big{opacity:.3}
+.rest{display:grid;gap:18px;align-content:start}
+.rest:empty{display:none}
+.label .say{font-size:20px;font-weight:600}
+.big{font:800 clamp(92px,21vw,176px)/.84 SofiaX,Sofia,sans-serif;letter-spacing:-.015em;margin:6px 0 10px;display:flex;align-items:baseline;gap:.08em;flex-wrap:wrap}
+.big small{font-size:.36em;font-weight:600;letter-spacing:0}
+.label .sub{font-size:19px;max-width:52ch}
+.load{display:flex;height:54px;margin:18px 0 0;border:3px solid var(--fuelink);border-radius:5px;overflow:hidden;background:#fff6d6}
+.load svg{display:block;width:100%;height:100%}
+.load i{display:block;flex:none;border-right:2px solid var(--fuelink)}.load i:last-child{border:0}
+.c-pre{background:#fff}.c-form{background:#9dc7c9}.c-cool{background:#9dc7c9}.c-min{background:#c5372b}.c-spare{background:repeating-linear-gradient(135deg,#1b2422 0 3px,#fff6d6 3px 9px)}
+.c-race{background:#0b4f56}
+.key{list-style:none;display:grid;border-top:2px solid var(--line)}
+.key li{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.key i{width:22px;height:22px;border:2px solid light-dark(#1b2422,#e8f0ef);border-radius:3px}
+.key b{font:600 23px/1 SofiaX,Sofia,sans-serif}
+.key .tot{font-weight:600}
+.facts{display:grid;gap:8px}
+.facts p{padding-left:14px;border-left:4px solid var(--fuel)}
+.facts p.w{border-color:var(--red);color:var(--red);font-weight:600}
+.out{display:grid;gap:18px;align-content:start}
+.full{grid-column:1/-1}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--mute);border-bottom-width:2px}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td:last-child{padding:0;width:52px}
+td button{border:0;background:none;color:var(--petrol);padding:9px;cursor:pointer;text-decoration:underline}
+td.w{color:var(--red);font-weight:600}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:6px;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .15s}
+#toast.on{opacity:1}
+@media (max-width:899px){main:not(.one) .out{display:contents}main:not(.one) .label{order:-1}.big{font-size:clamp(84px,27vw,150px)}.label{padding:14px 16px 16px}.load{height:40px;margin-top:12px}}
+@media (min-width:900px){main{grid-template-columns:400px 1fr;gap:36px;padding-top:26px}header{padding-top:12px}h1{padding:0 0 10px}main.one{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){nav .more{display:none}nav{flex:1 0 100%;justify-content:space-between}nav button{padding-inline:10px}}
+@media (max-width:640px){table{min-width:0}thead{display:none}tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding:12px 0;border-bottom:2px solid var(--line);position:relative}td{border:0;padding:1px 0;display:flex;justify-content:space-between;white-space:normal}td::before{content:attr(data-h);color:var(--mute)}td:empty{display:none}td:first-child{grid-column:1/-1;font-weight:600;padding-right:70px}td:first-child::before,td:last-child::before{content:none}td:last-child{position:absolute;right:0;top:3px;width:auto}td[data-h=Difference]{grid-column:1/-1}}
+@media (max-width:480px){main.one .two{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.got{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0}.got b{font-size:20px}.got .b{margin-left:auto}
