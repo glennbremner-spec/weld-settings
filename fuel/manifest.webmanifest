@@ -1,7 +1,7 @@
 {
   "name": "Fuel Calculator",
   "short_name": "Fuel",
-  "description": "How much fuel to put in for a race, practice or qualifying, and a check of the car's fuel figure against the scales.",
+  "description": "How much fuel to put in for a race, qualifying or practice, and whether it will reach the flag.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

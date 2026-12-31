@@ -29,23 +29,23 @@
 
   /* Fuel to put in for a race. Everything the car burns before the flag and after it, the fuel sample, and the spare laps. */
   function raceFuel(o) {
-    const n = raceLaps(o); if (!n || !ok(o.burn, o.pre, o.formKg, o.cool, o.min, o.spare) || o.burn <= 0) return null;
-    const parts = { pre: o.pre, form: o.formKg, race: n.laps * o.burn, cool: o.cool, min: o.min, spare: o.spare * o.burn };
+    const n = raceLaps(o); if (!n || !ok(o.burn, o.pre, o.cool, o.min, o.spare) || o.burn <= 0) return null;
+    const parts = { pre: o.pre, race: n.laps * o.burn, cool: o.cool, min: o.min, spare: o.spare * o.burn };
     const total = Object.values(parts).reduce((a, b) => a + b, 0);
-    return { ...n, parts, total, usedAtFlag: parts.pre + parts.form + parts.race, left: parts.cool + parts.min + parts.spare };
+    return { ...n, parts, total, usedAtFlag: parts.pre + parts.race, left: parts.cool + parts.min + parts.spare };
   }
 
-  /* Practice, qualifying or a test. laps counts out laps and in laps too. */
+  /* Qualifying, practice or a test. laps counts out laps and in laps too. */
   function runFuel({ laps, burn, warm, min, spare }) {
     if (!ok(laps, burn, warm, min, spare) || burn <= 0) return null;
     const parts = { pre: warm, race: laps * burn, min, spare: spare * burn };
     return { parts, laps, total: warm + laps * burn + min + spare * burn };
   }
-  const lapsFrom = ({ fuel, burn, warm, min }) => ok(fuel, burn, warm, min) && burn > 0 ? Math.max(0, Math.floor((fuel - warm - min) / burn + 1e-9)) : null;
-  const lapsInSession = (minutes, lap) => ok(minutes, lap) && lap > 0 ? Math.floor(minutes * 60 / lap + 1e-9) + 1 : null;
-
   // Fuel per lap from two readings of the running total
   const perLap = (from, to, laps) => ok(from, to, laps) && laps > 0 && to > from ? (to - from) / laps : null;
+
+  /* A GT3 car on a green lap burns roughly 1.0 to 1.3 kg a minute. Litres typed as kg, or kg as litres, land outside this. */
+  const unitSlip = (burn, lap) => ok(burn, lap) && lap > 0 && burn > 0 ? (burn / lap * 60 > 1.35 ? 'high' : burn / lap * 60 < 0.95 ? 'low' : null) : null;
 
   /* During the race, read as the car crosses the line. left = time on the race clock. */
   function live({ start, used, left, plusLaps, lap, burn, pit, stopToDo, cool, min }) {
@@ -56,38 +56,6 @@
     return { laps, inCar, usable, need, spare, spareLaps: spare / burn, lapsOfFuel: usable / burn, target: laps > 0 ? usable / laps : null, save: laps > 0 ? 1 - usable / laps / burn : null };
   }
 
-  /* Weigh-out. fuelIn, out and coll are kg off the scales, car is what the car says it used.
-     drained = the collector was emptied and weighed in coll. */
-  function check({ fuelIn, out, coll, car, drained, collHolds, min }) {
-    if (!drained) coll = null;
-    const o = { kind: null, notes: [] };
-    if (ok(fuelIn, out) && (!drained || ok(coll))) {
-      o.gone = fuelIn - out - (drained ? coll : 0);
-      if (o.gone < 0) { o.kind = 'bad'; return o; }
-      if (drained) {
-        o.used = o.gone; o.left = out + coll;
-        if (ok(car) && o.used > 0) { o.kind = 'error'; o.diff = car - o.used; o.pct = 100 * (car / o.used - 1); if (Math.abs(o.pct) > 4) o.notes.push('far'); }
-        else o.kind = 'used';
-      } else if (ok(car)) {
-        o.kind = 'coll'; o.inColl = o.gone - car; o.left = out + o.inColl;
-        if (ok(collHolds) && o.inColl > collHolds + 0.5) o.notes.push('collHigh');
-        if (o.inColl < -0.3) o.notes.push('collLow');
-      } else o.kind = 'gone';
-      if (ok(o.left, min) && o.left < min) o.notes.push('sample');
-      return o;
-    }
-    if (ok(car) && ok(out) && !ok(fuelIn)) { const c = drained ? (ok(coll) ? coll : 0) : (ok(collHolds) ? collHolds : 0); return { kind: 'findIn', fuelIn: car + out + c, notes: [] }; }
-    if (ok(car) && ok(fuelIn) && !ok(out)) return { kind: 'findOut', left: fuelIn - car, notes: ok(min) && fuelIn - car < min ? ['sample'] : [] };
-    return null;
-  }
-
-  // Overall error of the car's figure, from every saved session that was drained and weighed both ways
-  function overall(rows, collHolds, min) {
-    let w = 0, c = 0, n = 0;
-    for (const x of rows) { const k = check({ ...x, collHolds, min }); if (k && k.kind === 'error') { w += k.used; c += x.car; n++; } }
-    return n ? { n, weighed: w, car: c, pct: 100 * (c / w - 1) } : null;
-  }
-
-  const api = { ok, r, parseTime, fmtTime, raceLaps, raceFuel, runFuel, lapsFrom, lapsInSession, perLap, live, check, overall };
+  const api = { ok, r, parseTime, fmtTime, raceLaps, raceFuel, runFuel, perLap, unitSlip, live };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Calc = api;
 })(typeof window !== 'undefined' ? window : globalThis);
