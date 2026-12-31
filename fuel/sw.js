@@ -1,5 +1,5 @@
 // Fuel Calculator offline cache. Bump V when any file in this folder changes.
-const V = 'fuel-calculator-2.1';
+const V = 'fuel-calculator-2.2';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'calc.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png',
   'fonts/sofia-sans-latin-400-normal.woff2', 'fonts/sofia-sans-latin-600-normal.woff2', 'fonts/sofia-sans-extra-condensed-latin-600-normal.woff2', 'fonts/sofia-sans-extra-condensed-latin-800-normal.woff2'];
 

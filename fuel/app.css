@@ -33,6 +33,7 @@ main{max-width:1212px;margin:0 auto;padding:16px;display:grid;gap:20px}
 .num:focus-within{border-color:var(--petrol)}
 .num input{flex:1;width:100%;border:0;background:none;text-align:center;font:600 26px/1 SofiaX,Sofia,sans-serif;outline:0;padding:0 4px;-moz-appearance:textfield}
 .num input::placeholder{color:var(--mute);opacity:.7}
+.num input[data-auto]::placeholder{color:inherit;opacity:.8}
 .num .u{align-self:center;font-weight:600;padding:0 10px 0 2px;white-space:nowrap}
 .num button{width:52px;border:0;background:var(--panel);font-size:24px;line-height:1;cursor:pointer;flex:none;color:var(--petrol)}
 .num button:first-child{border-radius:4px 0 0 4px}.num button:last-child{border-radius:0 4px 4px 0}
@@ -66,8 +67,8 @@ details .in{margin-top:12px}
 .load{display:flex;height:54px;margin:18px 0 0;border:3px solid var(--fuelink);border-radius:5px;overflow:hidden;background:#fff6d6}
 .load svg{display:block;width:100%;height:100%}
 .load i{display:block;flex:none;border-right:2px solid var(--fuelink)}.load i:last-child{border:0}
-.c-pre{background:#fff}.c-cool{background:#9dc7c9}.c-min{background:#c5372b}.c-spare{background:repeating-linear-gradient(135deg,#1b2422 0 3px,#fff6d6 3px 9px)}
-.c-race{background:#0b4f56}
+.c-out{background:#fff}.c-form{background:#d5dedd}.c-cool{background:#9dc7c9}.c-min{background:#c5372b}.c-spare{background:repeating-linear-gradient(135deg,#1b2422 0 3px,#fff6d6 3px 9px)}
+.c-race,.c-q1{background:#0b4f56}.c-q2{background:#1b8088}
 .key{list-style:none;display:grid;border-top:2px solid var(--line)}
 .key li{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .key i{width:22px;height:22px;border:2px solid light-dark(#1b2422,#e8f0ef);border-radius:3px}
@@ -83,3 +84,4 @@ details .in{margin-top:12px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .got{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0}.got b{font-size:20px}.got .b{margin-left:auto}
+@media (max-width:480px){.two .num button{width:40px;min-width:40px}.two .num .u{padding-right:6px}}

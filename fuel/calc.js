@@ -27,20 +27,32 @@
     return { laps: n + plusLaps, oneMoreUnder: t / n, oneLessOver: n > 1 ? t / (n - 1) : null };
   }
 
-  /* Fuel to put in for a race. Everything the car burns before the flag and after it, the fuel sample, and the spare laps. */
+  const sum = parts => Object.values(parts).reduce((a, b) => a + b, 0);
+
+  /* Fuel to put in for a race, in the order it is used: out lap to the grid, formation lap, race, cool-down lap. Then the fuel sample and the spare laps. */
   function raceFuel(o) {
-    const n = raceLaps(o); if (!n || !ok(o.burn, o.pre, o.cool, o.min, o.spare) || o.burn <= 0) return null;
-    const parts = { pre: o.pre, race: n.laps * o.burn, cool: o.cool, min: o.min, spare: o.spare * o.burn };
-    const total = Object.values(parts).reduce((a, b) => a + b, 0);
-    return { ...n, parts, total, usedAtFlag: parts.pre + parts.race, left: parts.cool + parts.min + parts.spare };
+    const n = raceLaps(o); if (!n || !ok(o.burn, o.out, o.formKg, o.cool, o.min, o.spare) || o.burn <= 0) return null;
+    const parts = { out: o.out, form: o.formKg, race: n.laps * o.burn, cool: o.cool, min: o.min, spare: o.spare * o.burn };
+    return { ...n, parts, total: sum(parts), usedAtFlag: parts.out + parts.form + parts.race };
   }
 
-  /* Qualifying, practice or a test. laps counts out laps and in laps too. */
+  /* Both qualifying sessions on one load, because no fuel can go in between them. q1 and q2 are laps, counting the out lap and the in lap. */
+  function qualiFuel({ q1, q2, burn, warm, min, spare }) {
+    if (!ok(q1, q2, burn, warm, min, spare) || burn <= 0) return null;
+    const parts = { out: warm, q1: q1 * burn, q2: q2 * burn, min, spare: spare * burn };
+    return { parts, total: sum(parts), afterQ1: warm + parts.q1, afterQ2: warm + parts.q1 + parts.q2 };
+  }
+  /* Laps in a timed session when the car runs all of it, counting the out lap and the in lap. The out lap and two laps warming the tyres
+     lose about 0.7 of a lap between them. Checked against the busiest cars in the official 2026 qualifying results. */
+  const sessionLaps = (minutes, lap) => ok(minutes, lap) && lap > 0 && minutes > 0 ? 1 + Math.max(1, Math.ceil(minutes * 60 / lap - 0.7 - 1e-9)) : null;
+
+  /* A practice run or a test. laps counts the out lap and the in lap. */
   function runFuel({ laps, burn, warm, min, spare }) {
     if (!ok(laps, burn, warm, min, spare) || burn <= 0) return null;
-    const parts = { pre: warm, race: laps * burn, min, spare: spare * burn };
-    return { parts, laps, total: warm + laps * burn + min + spare * burn };
+    const parts = { out: warm, race: laps * burn, min, spare: spare * burn };
+    return { parts, total: sum(parts) };
   }
+
   // Fuel per lap from two readings of the running total
   const perLap = (from, to, laps) => ok(from, to, laps) && laps > 0 && to > from ? (to - from) / laps : null;
 
@@ -56,6 +68,6 @@
     return { laps, inCar, usable, need, spare, spareLaps: spare / burn, lapsOfFuel: usable / burn, target: laps > 0 ? usable / laps : null, save: laps > 0 ? 1 - usable / laps / burn : null };
   }
 
-  const api = { ok, r, parseTime, fmtTime, raceLaps, raceFuel, runFuel, perLap, looksLikeLitres, live };
+  const api = { ok, r, parseTime, fmtTime, raceLaps, raceFuel, qualiFuel, sessionLaps, runFuel, perLap, looksLikeLitres, live };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Calc = api;
 })(typeof window !== 'undefined' ? window : globalThis);
