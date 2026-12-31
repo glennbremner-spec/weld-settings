@@ -1,13 +1,13 @@
 (() => {
 'use strict';
-const C = Calc, VERSION = '2.0', KEY = 'fuelcalc.v2', $ = s => document.querySelector(s);
+const C = Calc, VERSION = '2.1', KEY = 'fuelcalc.v2', $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WARM = 1;     // kg burned in the garage before qualifying or practice
-const fresh = () => ({ v: 2, tab: 'load', kind: 'race', unit: 'kg',
+const fresh = () => ({ v: 2, tab: 'load', kind: 'race',
   car: { lap: null, burn: null, laps: null, spare: 1 },
   two: { from: null, to: null, laps: null },
   live: { start: null, plan: true, used: null, left: null, stop: true },
-  set: { clock: 58, plus: 1, form: 170, pit: 90, pre: 5.5, cool: 1, min: 2, density: 0.75 } });
+  set: { clock: 58, plus: 1, form: 170, pit: 90, pre: 5.5, cool: 1, min: 2 } });
 
 /* ---------- saved numbers. Everything stays in this browser ---------- */
 let S = fresh();
@@ -15,46 +15,42 @@ const num = (x, k) => typeof x === 'number' && isFinite(x) && x >= 0 ? x : k;
 const pick = (a, b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, typeof v === 'boolean' ? !!(a?.[k] ?? v) : num(a?.[k], v)]));
 function clean(o) {     // keeps only what the page knows, so odd saved data cannot break it
   const f = fresh(); if (!o || typeof o !== 'object') return f;
-  return { v: 2, tab: o.tab === 'live' ? 'live' : 'load', kind: o.kind === 'run' ? 'run' : 'race', unit: o.unit === 'L' ? 'L' : 'kg', car: pick(o.car, f.car), two: pick(o.two, f.two), live: pick(o.live, f.live), set: pick(o.set, f.set) };
+  return { v: 2, tab: o.tab === 'live' ? 'live' : 'load', kind: o.kind === 'run' ? 'run' : 'race', car: pick(o.car, f.car), two: pick(o.two, f.two), live: pick(o.live, f.live), set: pick(o.set, f.set) };
 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private window: works, just not remembered */ } };
 try {
   const j = localStorage.getItem(KEY), old = !j && JSON.parse(localStorage.getItem('fuelcalc.v1') || 'null');
   if (j) S = clean(JSON.parse(j));
-  else if (old) { const t = old.tracks?.[old.cur] || {}; S = clean({ unit: old.unit, car: { lap: t.lap, burn: t.burn, spare: old.race?.spare } }); }     // version 1: carry over the lap time and fuel per lap
+  else if (old) { const t = old.tracks?.[old.cur] || {}; S = clean({ car: { lap: t.lap, burn: t.burn, spare: old.race?.spare } }); }     // version 1: carry over the lap time and fuel per lap
 } catch { /* start fresh */ }
 
-const den = () => S.set.density || 0.75;
 const get = p => { const [a, b] = p.split('.'); return S[a][b]; };
 const put = (p, v) => { const [a, b] = p.split('.'); S[a][b] = v; if (p === 'live.start') S.live.plan = v == null; };
 const f1 = (x, d = 1) => C.ok(x) ? (C.r(x, d) || 0).toFixed(d) : '';
-const kg = x => f1(x) + ' kg', L = x => f1(x / den()) + ' L', car = x => S.unit === 'L' ? L(x) : kg(x);
-const lapFuel = x => S.unit === 'L' ? f1(x / den(), 2) + ' L' : f1(x, 2) + ' kg';
+const kg = x => f1(x) + ' kg', lapFuel = x => f1(x, 2) + ' kg';
 const laps = n => n + (n === 1 ? ' lap' : ' laps');
 
 /* ---------- inputs ---------- */
-// type: num (plain), fuel (kg in store), time (lap time), clock (minutes:seconds). Figures off the car are typed in S.unit, scale weights always in kg
+// type: num (plain), time (lap time), clock (minutes:seconds). Every fuel figure is in kg
 function show(type, v, d) {
   if (v == null) return '';
   if (type === 'time') return C.fmtTime(v, 1);
   if (type === 'clock') return C.fmtTime(v, 0);
-  return String(C.r(type === 'fuel' && S.unit === 'L' ? v / den() : v, d));
+  return String(C.r(v, d));
 }
 function read(type, s) {
   if (type === 'time') return C.parseTime(s); if (type === 'clock') return C.parseTime(s, true);
-  s = s.trim().replace(',', '.'); if (!/^\d*\.?\d+$|^\d+\.$/.test(s)) return null;
-  return type === 'fuel' && S.unit === 'L' ? +s * den() : +s;
+  s = s.trim().replace(',', '.'); return /^\d*\.?\d+$|^\d+\.$/.test(s) ? +s : null;
 }
 const seg = (act, now, opts, cls = '') => `<span class="seg ${cls}" role="group">${opts.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${v === now}">${t}</button>`).join('')}</span>`;
-const units = () => seg('unit', S.unit, [['kg', 'kg'], ['L', 'litres']], 'small');
-const field = (p, label, { u = '', type = 'num', step = 1, d = 2, hint = '', ph = '', pickUnit = false } = {}) => {
-  const id = p.replace('.', '-'); if (type === 'fuel') u = S.unit;
-  return `<div class="f"><div class="row"><label for="${id}">${label}</label>${pickUnit ? units() : ''}</div><div class="num"><button type="button" data-step="${-step}" data-for="${id}" aria-label="Less: ${esc(label)}">−</button><input id="${id}" data-p="${p}" data-type="${type}" data-d="${d}" inputmode="${type === 'time' || type === 'clock' ? 'text' : 'decimal'}" autocomplete="off" placeholder="${ph}" value="${esc(show(type, get(p), d))}"${hint ? ` aria-describedby="${id}-h"` : ''}>${u ? `<span class="u">${u}</span>` : ''}<button type="button" data-step="${step}" data-for="${id}" aria-label="More: ${esc(label)}">+</button></div>${hint ? `<p class="hint" id="${id}-h">${hint}</p>` : ''}</div>`;
+const field = (p, label, { u = '', type = 'num', step = 1, d = 2, hint = '', ph = '' } = {}) => {
+  const id = p.replace('.', '-');
+  return `<div class="f"><label for="${id}">${label}</label><div class="num"><button type="button" data-step="${-step}" data-for="${id}" aria-label="Less: ${esc(label)}">−</button><input id="${id}" data-p="${p}" data-type="${type}" data-d="${d}" inputmode="${type === 'time' || type === 'clock' ? 'text' : 'decimal'}" autocomplete="off" placeholder="${ph}" value="${esc(show(type, get(p), d))}"${hint ? ` aria-describedby="${id}-h"` : ''}>${u ? `<span class="u">${u}</span>` : ''}<button type="button" data-step="${step}" data-for="${id}" aria-label="More: ${esc(label)}">+</button></div>${hint ? `<p class="hint" id="${id}-h">${hint}</p>` : ''}</div>`;
 };
 const fold = (k, title, body) => `<details data-k="${k}"${open === k ? ' open' : ''}><summary>${title}</summary>${body}</details>`;
 let open = '';
 const lapTime = () => field('car.lap', 'Average race lap', { type: 'time', step: .1, ph: '1:30.0', hint: 'The average you expect over both drivers, not the best lap.' });
-const lapBurn = more => field('car.burn', 'Fuel per lap', { type: 'fuel', step: .01, ph: S.unit === 'L' ? '2.10' : '1.60', ...more });
+const lapBurn = () => field('car.burn', 'Fuel per lap', { u: 'kg', step: .01, ph: '1.60' });
 
 /* ---------- output pieces ---------- */
 function bar(parts, n, total) {
@@ -66,7 +62,7 @@ function bar(parts, n, total) {
 const key = (parts, names) => `<ul class="key">${Object.keys(parts).filter(k => parts[k] > 0).map(k => `<li><i class="c-${k}"></i><span>${names[k]}</span><b>${kg(parts[k])}</b></li>`).join('')}</ul>`;
 const label = (say, big, unit, sub, extra = '', bad = false) => `<div class="label${bad ? ' bad' : ''}${big === '– –' ? ' empty' : ''}"><p class="say">${say}</p><p class="big">${big}<small>${unit}</small></p><p class="sub">${sub}</p>${extra}</div><!--more-->`;
 const facts = a => { a = a.filter(Boolean); return a.length ? `<div class="facts">${a.map(x => Array.isArray(x) ? `<p class="w">${x[0]}</p>` : `<p>${x}</p>`).join('')}</div>` : ''; };
-const slip = () => { const s = C.unitSlip(S.car.burn, S.car.lap); return s && [`${lapFuel(S.car.burn)} is a lot ${s === 'high' ? 'more' : 'less'} than a GT3 car normally uses for that lap time. Check you have kg and litres the right way round.`]; };
+const slip = () => C.looksLikeLitres(S.car.burn, S.car.lap) && [`${lapFuel(S.car.burn)} a lap is a lot for that lap time. Check it isn’t litres.`];
 const twoOut = () => { const { from, to, laps: n } = S.two, b = C.perLap(from, to, n);
   return b == null ? (C.ok(from, to, n) ? '<p class="hint">The later reading has to be higher than the first one.</p>' : '') : `<p class="got"><b>${lapFuel(b)}</b> a lap <button class="b" type="button" data-act="usetwo">Use this</button></p>`; };
 
@@ -77,26 +73,26 @@ const P = {
     in: () => { const race = S.kind === 'race';
       return seg('kind', S.kind, [['race', 'Race'], ['run', 'Quali or practice']], 'wide')
         + (race ? lapTime() : field('car.laps', 'Laps', { d: 0, ph: '12', hint: 'Count the out lap and in lap too.' }))
-        + lapBurn({ pickUnit: true })
-        + fold('two', 'Work it out from the dash', `<div class="in"><p class="hint">Read fuel used twice as the car crosses the line. This is more accurate than last-lap fuel, which can be wrong after an out lap.</p><div class="two">${field('two.from', 'First reading', { type: 'fuel', d: 1 })}${field('two.to', 'Later reading', { type: 'fuel', d: 1 })}</div>${field('two.laps', 'Laps between them', { d: 0 })}<div id="two">${twoOut()}</div></div>`)
+        + lapBurn()
+        + fold('two', 'Work it out from fuel used', `<div class="in"><p class="hint">Read the car’s fuel used in kg twice, as it crosses the line. This is more accurate than last-lap fuel, which can be wrong after an out lap.</p><div class="two">${field('two.from', 'First reading', { u: 'kg', d: 1 })}${field('two.to', 'Later reading', { u: 'kg', d: 1 })}</div>${field('two.laps', 'Laps between them', { d: 0 })}<div id="two">${twoOut()}</div></div>`)
         + field('car.spare', 'Spare laps', { step: .5 })
-        + (race ? fold('set', 'Race rules and settings', `<div class="in"><p class="hint">Set for the 2026 GT World Challenge Australia rules and a normal race day. You should only need these if the rules or the pit stop change.</p><div class="two">${field('set.clock', 'Race clock', { u: 'min', d: 1 })}${field('set.plus', 'Laps after it', { d: 0 })}${field('set.form', 'Formation lap', { u: 's', step: 5, d: 0 })}${field('set.pit', 'Lost in pit stop', { u: 's', step: 5, d: 0 })}${field('set.pre', 'Before the start', { u: 'kg', step: .5 })}${field('set.cool', 'Cool-down lap', { u: 'kg', step: .1 })}${field('set.min', 'Fuel sample', { u: 'kg', step: .5 })}${field('set.density', '1 litre weighs', { u: 'kg', step: .001, d: 3 })}</div><button class="b quiet" type="button" data-act="reset">Put these back to standard</button><p class="hint">Your numbers stay on this device. Version ${VERSION}.</p></div>`) : ''); },
+        + (race ? fold('set', 'Race rules and settings', `<div class="in"><p class="hint">Set for the 2026 GT World Challenge Australia rules and a normal race day. You should only need these if the rules or the pit stop change.</p><div class="two">${field('set.clock', 'Race clock', { u: 'min', d: 1 })}${field('set.plus', 'Laps after it', { d: 0 })}${field('set.form', 'Formation lap', { u: 's', step: 5, d: 0 })}${field('set.pit', 'Lost in pit stop', { u: 's', step: 5, d: 0 })}${field('set.pre', 'Before the start', { u: 'kg', step: .5 })}${field('set.cool', 'Cool-down lap', { u: 'kg', step: .1 })}${field('set.min', 'Fuel sample', { u: 'kg', step: .5 })}</div><button class="b quiet" type="button" data-act="reset">Put these back to standard</button><p class="hint">Your numbers stay on this device.</p></div>`) : ''); },
     out: () => {
       if (S.kind === 'race') {
         const o = plan(); if (!o) return label('Put in', '– –', 'kg', 'Type in your average race lap and fuel per lap.') + facts([slip()]);
-        return label('Put in', f1(o.total), 'kg', `${L(o.total)} including the collector. ${laps(o.laps)} of racing, all green.`, bar(o.parts, o.laps, o.total))
-          + facts([slip(), `At the flag the dash should read about ${car(o.usedAtFlag)} used.`, `It becomes ${laps(o.laps + 1)} if your average drops under ${C.fmtTime(o.oneMoreUnder)}. ${S.car.spare >= 1 ? 'Your spare covers that.' : 'Your spare does not cover that.'}`])
+        return label('Put in', f1(o.total), 'kg', `Including the collector. ${laps(o.laps)} of racing, all green.`, bar(o.parts, o.laps, o.total))
+          + facts([slip(), `At the flag the car should say about ${kg(o.usedAtFlag)} used.`, `It becomes ${laps(o.laps + 1)} if your average drops under ${C.fmtTime(o.oneMoreUnder)}. ${S.car.spare >= 1 ? 'Your spare covers that.' : 'Your spare does not cover that.'}`])
           + key(o.parts, { pre: 'Warm-up, grid and formation lap', race: `${laps(o.laps)} at ${lapFuel(S.car.burn)}`, cool: 'Cool-down lap', min: 'Fuel sample, has to be left in', spare: `Spare, ${laps(S.car.spare)}` });
       }
       const o = C.runFuel({ laps: S.car.laps, burn: S.car.burn, warm: WARM, min: S.set.min, spare: S.car.spare });
       if (!o) return label('Put in', '– –', 'kg', 'Type in the laps and fuel per lap.');
-      return label('Put in', f1(o.total), 'kg', `${L(o.total)} including the collector, for ${laps(o.laps)}.`, bar(o.parts, o.laps, o.total))
+      return label('Put in', f1(o.total), 'kg', `Including the collector, for ${laps(o.laps)}.`, bar(o.parts, o.laps, o.total))
         + facts([slip(), 'For qualifying this has to cover Q1 and Q2, because no fuel can go in between them.'])
         + key(o.parts, { pre: 'Warm-up in the garage', race: `${laps(o.laps)} at ${lapFuel(S.car.burn)}`, min: 'Fuel sample, has to be left in', spare: `Spare, ${laps(S.car.spare)}` });
     }
   },
   live: {
-    in: () => field('live.used', 'Fuel used on the dash', { type: 'fuel', step: .5, d: 1, pickUnit: true, hint: 'Read it as the car crosses the line.' })
+    in: () => field('live.used', 'Fuel used so far', { u: 'kg', step: .5, d: 1, hint: 'The car’s own figure in kg, read as it crosses the line.' })
       + field('live.left', 'Race clock left', { type: 'clock', step: 60, ph: '30:00', hint: 'Minutes and seconds, at the same moment.' })
       + `<label class="ck"><input type="checkbox" data-p="live.stop" data-type="tick"${S.live.stop ? ' checked' : ''}>Pit stop still to come</label>`
       + field('live.start', 'Fuel put in', { u: 'kg', step: .5, d: 1, hint: S.live.plan && S.live.start != null ? 'From the first page. Change it if you put in something else.' : 'Off the scales, including the collector.' })
@@ -104,7 +100,7 @@ const P = {
     out: () => {
       const o = C.live({ start: S.live.start, used: S.live.used, left: S.live.left, plusLaps: S.set.plus, lap: S.car.lap, burn: S.car.burn, pit: S.set.pit, stopToDo: S.live.stop, cool: S.set.cool, min: S.set.min });
       if (!o) return label('Fuel against the laps left', '– –', 'laps', 'Type in fuel used and the race clock.');
-      if (o.inCar < 0) return label('These numbers don’t add up', '– –', 'laps', 'Fuel used is more than the fuel put in. Check kg and litres.', '', true);
+      if (o.inCar < 0) return label('These numbers don’t add up', '– –', 'laps', 'Fuel used is more than the fuel put in. Check it isn’t litres.', '', true);
       const bad = o.spare < -0.005;
       return label(bad ? 'Short by' : 'Spare', f1(Math.abs(o.spareLaps)), 'laps', `${laps(o.laps)} to go, and fuel for ${f1(Math.max(0, o.lapsOfFuel))}.`, '', bad)
         + facts([slip(), bad && o.target > 0 && [`Save to ${lapFuel(o.target)} a lap. That is ${f1(100 * o.save, 0)}% less than now.`], bad && o.target <= 0 && ['There is not enough fuel to reach the flag and keep the sample.'],
@@ -137,15 +133,19 @@ document.addEventListener('toggle', e => { if (e.target.tagName === 'DETAILS') {
 document.addEventListener('keydown', e => { if (e.target.matches?.('.num input') && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); nudge(e.target.parentElement.querySelectorAll('button')[e.key === 'ArrowUp' ? 1 : 0]); } });
 function nudge(b) {
   const el = document.getElementById(b.dataset.for), d = el.dataset, st = +b.dataset.step; let v = get(d.p);
-  if (v == null) v = read(d.type, el.placeholder) ?? 0; else v = d.type === 'fuel' && S.unit === 'L' ? Math.max(0, C.r(v / den() + st, 4)) * den() : Math.max(0, C.r(v + st, 4));
+  if (v == null) v = read(d.type, el.placeholder) ?? 0; else v = Math.max(0, C.r(v + st, 4));
   put(d.p, v); el.value = show(d.type, v, +d.d); el.removeAttribute('aria-invalid'); outputs();
 }
 const ACT = {
-  tab: b => { S.tab = b.dataset.v; open = ''; page(); scrollTo(0, 0); }, unit: b => { S.unit = b.dataset.v; page(); }, kind: b => { S.kind = b.dataset.v; open = ''; page(); },
+  tab: b => { S.tab = b.dataset.v; open = ''; page(); scrollTo(0, 0); }, kind: b => { S.kind = b.dataset.v; open = ''; page(); },
   usetwo: () => { const b = C.perLap(S.two.from, S.two.to, S.two.laps); if (b != null) { S.car.burn = C.r(b, 3); open = ''; page(); toast(`Fuel per lap set to ${lapFuel(b)}.`); } },
   reset: () => { S.set = fresh().set; page(); toast('Settings are back to standard.'); }
 };
 document.addEventListener('click', e => { const s = e.target.closest('[data-step]'); if (s) return nudge(s); const b = e.target.closest('button[data-act]'); if (b && ACT[b.dataset.act]) ACT[b.dataset.act](b); });
+$('#ver').textContent = 'Version ' + VERSION;
 page();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // Look for a new version now, and again whenever the app is brought back to the front
+  navigator.serviceWorker.register('sw.js').then(g => document.addEventListener('visibilitychange', () => { if (!document.hidden) g.update().catch(() => {}); })).catch(() => {});
+}
 })();

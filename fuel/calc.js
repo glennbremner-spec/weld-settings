@@ -44,8 +44,8 @@
   // Fuel per lap from two readings of the running total
   const perLap = (from, to, laps) => ok(from, to, laps) && laps > 0 && to > from ? (to - from) / laps : null;
 
-  /* A GT3 car on a green lap burns roughly 1.0 to 1.3 kg a minute. Litres typed as kg, or kg as litres, land outside this. */
-  const unitSlip = (burn, lap) => ok(burn, lap) && lap > 0 && burn > 0 ? (burn / lap * 60 > 1.35 ? 'high' : burn / lap * 60 < 0.95 ? 'low' : null) : null;
+  // A GT3 car burns roughly 1.0 to 1.3 kg a minute on a green lap. Litres typed in by mistake come out higher than that.
+  const looksLikeLitres = (burn, lap) => ok(burn, lap) && lap > 0 && burn / lap * 60 > 1.35;
 
   /* During the race, read as the car crosses the line. left = time on the race clock. */
   function live({ start, used, left, plusLaps, lap, burn, pit, stopToDo, cool, min }) {
@@ -56,6 +56,6 @@
     return { laps, inCar, usable, need, spare, spareLaps: spare / burn, lapsOfFuel: usable / burn, target: laps > 0 ? usable / laps : null, save: laps > 0 ? 1 - usable / laps / burn : null };
   }
 
-  const api = { ok, r, parseTime, fmtTime, raceLaps, raceFuel, runFuel, perLap, unitSlip, live };
+  const api = { ok, r, parseTime, fmtTime, raceLaps, raceFuel, runFuel, perLap, looksLikeLitres, live };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Calc = api;
 })(typeof window !== 'undefined' ? window : globalThis);
