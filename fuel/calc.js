@@ -29,29 +29,26 @@
 
   const sum = parts => Object.values(parts).reduce((a, b) => a + b, 0);
 
-  /* Fuel to put in for a race, in the order it is used: out lap to the grid, formation lap, race, cool-down lap. Then the fuel sample and the spare laps. */
+  /* Fuel to put in for a race, in the order it is used: out lap to the grid, formation lap, race, cool-down lap. Then the fuel that has to be left in, and the spare laps.
+     Give laps for a race to a set number of laps. Leave it out for a race to a clock. */
   function raceFuel(o) {
-    const n = raceLaps(o); if (!n || !ok(o.burn, o.out, o.formKg, o.cool, o.min, o.spare) || o.burn <= 0) return null;
+    const n = o.laps === undefined ? raceLaps(o) : ok(o.laps) ? { laps: o.laps } : null; if (!n || !ok(o.burn, o.out, o.formKg, o.cool, o.min, o.spare) || o.burn <= 0) return null;
     const parts = { out: o.out, form: o.formKg, race: n.laps * o.burn, cool: o.cool, min: o.min, spare: o.spare * o.burn };
     return { ...n, parts, total: sum(parts), usedAtFlag: parts.out + parts.form + parts.race };
   }
 
-  /* Both qualifying sessions on one load, because no fuel can go in between them. q1 and q2 are laps, counting the out lap and the in lap. */
-  function qualiFuel({ q1, q2, burn, warm, min, spare }) {
-    if (!ok(q1, q2, burn, warm, min, spare) || burn <= 0) return null;
-    const parts = { out: warm, q1: q1 * burn, q2: q2 * burn, min, spare: spare * burn };
-    return { parts, total: sum(parts), afterQ1: warm + parts.q1, afterQ2: warm + parts.q1 + parts.q2 };
+  /* One or more sessions on one load, for when no fuel can go in between them. runs = laps in each session, counting the out lap and the in lap. after = fuel used by the end of each. */
+  function runsFuel({ runs, burn, warm, min, spare }) {
+    if (!runs || !runs.length || !ok(...runs, burn, warm, min, spare) || burn <= 0) return null;
+    const parts = { out: warm }, after = []; let used = warm;
+    runs.forEach((n, i) => { parts['q' + (i + 1)] = n * burn; after.push(used += n * burn); });
+    parts.min = min; parts.spare = spare * burn;
+    return { parts, total: sum(parts), after };
   }
+
   /* Laps in a timed session when the car runs all of it, counting the out lap and the in lap. The out lap and two laps warming the tyres
      lose about 0.7 of a lap between them. Checked against the busiest cars in the official 2026 qualifying results. */
   const sessionLaps = (minutes, lap) => ok(minutes, lap) && lap > 0 && minutes > 0 ? 1 + Math.max(1, Math.ceil(minutes * 60 / lap - 0.7 - 1e-9)) : null;
-
-  /* A practice run or a test. laps counts the out lap and the in lap. */
-  function runFuel({ laps, burn, warm, min, spare }) {
-    if (!ok(laps, burn, warm, min, spare) || burn <= 0) return null;
-    const parts = { out: warm, race: laps * burn, min, spare: spare * burn };
-    return { parts, total: sum(parts) };
-  }
 
   // Fuel per lap from two readings of the running total
   const perLap = (from, to, laps) => ok(from, to, laps) && laps > 0 && to > from ? (to - from) / laps : null;
@@ -59,15 +56,15 @@
   // A GT3 car burns roughly 1.0 to 1.3 kg a minute on a green lap. Litres typed in by mistake come out higher than that.
   const looksLikeLitres = (burn, lap) => ok(burn, lap) && lap > 0 && burn / lap * 60 > 1.35;
 
-  /* During the race, read as the car crosses the line. left = time on the race clock. */
-  function live({ start, used, left, plusLaps, lap, burn, pit, stopToDo, cool, min }) {
-    if (!ok(start, used, left, plusLaps, lap, burn, pit, cool, min) || lap <= 0 || burn <= 0) return null;
-    const t = left - (stopToDo ? pit : 0);
-    const laps = left <= 0 ? plusLaps : Math.floor(Math.max(0, t) / lap + 1e-9) + 1 + plusLaps;
+  /* During the race, read as the car crosses the line. left = time on the race clock, or give lapsToGo for a race to a set number of laps. */
+  function live({ start, used, left, plusLaps, lap, burn, pit, stopToDo, cool, min, lapsToGo }) {
+    const byLaps = lapsToGo !== undefined;
+    if (!ok(start, used, burn, cool, min) || burn <= 0 || (byLaps ? !ok(lapsToGo) : !ok(left, plusLaps, lap, pit) || lap <= 0)) return null;
+    const laps = byLaps ? lapsToGo : left <= 0 ? plusLaps : Math.floor(Math.max(0, left - (stopToDo ? pit : 0)) / lap + 1e-9) + 1 + plusLaps;
     const inCar = start - used, usable = inCar - min - cool, need = laps * burn, spare = usable - need;
     return { laps, inCar, usable, need, spare, spareLaps: spare / burn, lapsOfFuel: usable / burn, target: laps > 0 ? usable / laps : null, save: laps > 0 ? 1 - usable / laps / burn : null };
   }
 
-  const api = { ok, r, parseTime, fmtTime, raceLaps, raceFuel, qualiFuel, sessionLaps, runFuel, perLap, looksLikeLitres, live };
+  const api = { ok, r, parseTime, fmtTime, raceLaps, raceFuel, runsFuel, sessionLaps, perLap, looksLikeLitres, live };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Calc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

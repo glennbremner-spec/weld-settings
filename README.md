@@ -10,6 +10,6 @@ When you change any file, bump the version `V` in `sw.js` so installed copies re
 
 ## Fuel Calculator
 
-A second app lives in [`fuel/`](fuel/). Page one works out how much fuel to put in for a race, qualifying or practice. Page two checks during the race whether it will reach the flag. It is set up for the 2026 GT World Challenge Australia race length (58 minutes plus 1 lap) and works offline once installed.
+A second app lives in [`fuel/`](fuel/). It works out how much fuel to put in for a race, qualifying or practice, by time or by laps, checks during the race whether it will reach the flag, and works out fuel per lap from two readings. The rules are settings on the page, so it can be used in any series. It works offline once installed.
 
-What you type stays on each device, never in this repository. When you change a file in `fuel/`, bump `V` in `fuel/sw.js`.
+What you type stays on each device, never in this repository. When you change a file in `fuel/`, bump `V` in `fuel/sw.js` and `VERSION` in `fuel/app.js`.
