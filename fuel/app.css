@@ -50,11 +50,8 @@ main{max-width:1212px;margin:0 auto;padding:16px;display:grid;gap:20px}
 .b.main{background:var(--petrol);color:var(--onpetrol)}
 .b.quiet{border-color:transparent;padding-inline:8px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 .b:disabled{opacity:.45;cursor:default}
-.ck{display:flex;gap:12px;align-items:center;min-height:46px;cursor:pointer;font-weight:600}
-.ck input{width:26px;height:26px;accent-color:var(--petrol);flex:none}
 /* the label */
 .label{background:var(--fuel);color:var(--fuelink);border-radius:10px;padding:18px 20px 20px}
-.label.bad{background:#b8241a;color:#fff}
 .label.empty .big{opacity:.3}
 .rest{display:grid;gap:18px;align-content:start}
 .rest:empty{display:none}
